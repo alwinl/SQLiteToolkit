@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>
+<CodeBlocks_project_file>
+	<FileVersion major="1" minor="6" />
+	<Project>
+		<Option title="SQLiteScoop" />
+		<Option pch_mode="2" />
+		<Option compiler="gcc" />
+		<Build>
+			<Target title="Debug">
+				<Option output="bin/Debug/SQLiteScoop" prefix_auto="1" extension_auto="1" />
+				<Option object_output="obj/Debug/" />
+				<Option type="3" />
+				<Option compiler="gcc" />
+				<Option createDefFile="1" />
+				<Option createStaticLib="1" />
+				<Compiler>
+					<Add option="-fPIC" />
+					<Add option="-g" />
+					<Add directory="src" />
+				</Compiler>
+			</Target>
+			<Target title="Release">
+				<Option output="bin/Release/SQLiteScoop" prefix_auto="1" extension_auto="1" />
+				<Option object_output="obj/Release/" />
+				<Option type="3" />
+				<Option compiler="gcc" />
+				<Option createDefFile="1" />
+				<Option createStaticLib="1" />
+				<Compiler>
+					<Add option="-O2" />
+					<Add option="-fPIC" />
+					<Add directory="src" />
+				</Compiler>
+				<Linker>
+					<Add option="-s" />
+				</Linker>
+			</Target>
+			<Target title="Test">
+				<Option output="bin/Test/SQLiteAccessTest" prefix_auto="1" extension_auto="1" />
+				<Option object_output="obj/Test/" />
+				<Option type="1" />
+				<Option compiler="gcc" />
+				<Compiler>
+					<Add option="-g" />
+					<Add directory="src" />
+					<Add directory="test" />
+				</Compiler>
+				<Linker>
+					<Add library="cppunit" />
+				</Linker>
+			</Target>
+		</Build>
+		<Compiler>
+			<Add option="-Wall" />
+			<Add option="-fexceptions" />
+			<Add directory="../SQLiteAccess/src" />
+			<Add directory="../SQLStatementBuilder/src" />
+		</Compiler>
+		<Linker>
+			<Add library="../SQLiteAccess/bin/Release/libSQLiteAccess.so" />
+			<Add library="../SQLStatementBuilder/bin/Release/libSQLStatementBuilder.so" />
+		</Linker>
+		<Unit filename="src/sqlitedataset.cpp" />
+		<Unit filename="src/sqlitedataset.h" />
+		<Unit filename="src/sqliteobjectset.cpp" />
+		<Unit filename="src/sqliteobjectset.h" />
+		<Unit filename="src/sqliteresolver.cpp" />
+		<Unit filename="src/sqliteresolver.h" />
+		<Unit filename="test/test_main.cpp">
+			<Option target="Test" />
+		</Unit>
+		<Unit filename="test/test_sqlitedataset.cpp">
+			<Option target="Test" />
+		</Unit>
+		<Unit filename="test/test_sqlitedataset.h">
+			<Option target="Test" />
+		</Unit>
+		<Unit filename="test/test_sqliteresolver.cpp">
+			<Option target="Test" />
+		</Unit>
+		<Unit filename="test/test_sqliteresolver.h">
+			<Option target="Test" />
+		</Unit>
+		<Extensions>
+			<DoxyBlocks>
+				<comment_style block="0" line="0" />
+				<doxyfile_project />
+				<doxyfile_build />
+				<doxyfile_warnings />
+				<doxyfile_output />
+				<doxyfile_dot />
+				<general />
+			</DoxyBlocks>
+			<lib_finder>
+				<lib name="sqlite3" />
+			</lib_finder>
+		</Extensions>
+	</Project>
+</CodeBlocks_project_file>

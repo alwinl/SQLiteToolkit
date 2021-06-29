@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>
+<CodeBlocks_workspace_file>
+	<Workspace title="SQLiteToolkit">
+		<Project filename="SQLiteAccess/SQLiteAccess.cbp" />
+		<Project filename="SQLStatementBuilder/SQLStatementBuilder.cbp" />
+		<Project filename="SQLiteScoop/SQLiteScoop.cbp" />
+	</Workspace>
+</CodeBlocks_workspace_file>

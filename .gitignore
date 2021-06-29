@@ -1,0 +1,12 @@
+SQLiteAccess/bin/*
+SQLiteAccess/obj/*
+SQLStatementBuilder/bin/*
+SQLStatementBuilder/obj/*
+SQLStatementBuilder/doxygen/html/*
+SQLiteScoop/bin/*
+SQLiteScoop/obj/*
+SQLiteScoop/doxygen/html/*
+*.depend
+*.layout
+
+
