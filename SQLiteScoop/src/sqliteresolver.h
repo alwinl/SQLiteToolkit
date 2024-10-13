@@ -66,7 +66,7 @@ public:
     virtual int write( UpdateStatement& statement ) = 0;
     virtual int write( DeleteStatement& statement ) = 0;
 
-    virtual int read( SQLiteCompiledStatement& cursor ) = 0;
+    virtual int read( SQLiteCompiledStatement* cursor ) = 0;
 
 protected:
 	std::string column_name;
@@ -86,7 +86,7 @@ public:
     virtual int write( UpdateStatement& statement );
     virtual int write( DeleteStatement& statement );
 
-    virtual int read( SQLiteCompiledStatement& cursor );
+    virtual int read( SQLiteCompiledStatement* cursor );
 
 protected:
 	int * value;
@@ -106,7 +106,7 @@ public:
     virtual int write( UpdateStatement& statement );
     virtual int write( DeleteStatement& statement );
 
-    virtual int read( SQLiteCompiledStatement& cursor );
+    virtual int read( SQLiteCompiledStatement* cursor );
 
 protected:
 	std::string * value;

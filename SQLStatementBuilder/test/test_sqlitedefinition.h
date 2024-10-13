@@ -143,4 +143,15 @@ class SQLiteTransactionStatementTest : public CppUnit::TestFixture
 	void InvalidSavePointTest();
 };
 
+class ColumnDefTest : public CppUnit::TestFixture
+{
+	CPPUNIT_TEST_SUITE( ColumnDefTest );
+
+	CPPUNIT_TEST( create_a_simple_column );
+
+	CPPUNIT_TEST_SUITE_END();
+
+	void create_a_simple_column();
+};
+
 #endif // TEST_SQLITEDEFINITION_H

@@ -1,5 +1,5 @@
 /*
- * Copyright 2013 Alwin Leerling <dna.leerling@gmail.com>
+ * Copyright 2019 Alwin Leerling <dna.leerling@gmail.com>
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -15,85 +15,90 @@
  * along with this program; if not, write to the Free Software
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston,
  * MA 02110-1301, USA.
- */
-
-/**
-    @file sqliteaccess.h
- */
-
-#ifndef SQLITEACCESS_H
-#define SQLITEACCESS_H
-
-/**
- * @file sqliteaccess.h Layer 1: database access layer
  *
- * <p>whatwasithinking entry:</p>
- * Using pimpl's in SQLiteCompiledStatement and SQLiteConnection for three reasons:
- * 1. It encapsulates sqlite3 objects so I do not need to include the sqlite3.h file in this header.
- * 2. Makes the objects cheap to copy so clients don't have to worry about coping costs
- * 3. Enables me to use shared_ptrs which does the following:
- * 	1. simplifies resource management (no delete nessesary)
- * 	2. pimpl is reference counted, thus the default copy constructors and assignment operators of classes
- * 	   SQLiteCompiledStatement and SQLiteConnection are perfectly adequate.
  *
- * So clients can store complete SQLiteCompiledStatement and SQLiteConnection objects, use temporaries and assign to
- * their hearts content without any resource management or bloat worries.
- * The only (theoretical) concern would be efficiency because of an extra level of indirection.
  */
+
+#ifndef SQLITEACCES_H
+#define SQLITEACCES_H
 
 #include <string>
 #include <memory>
 
-#include "dbacces.h"
+class SQLiteCompiledStatement;
+class SQLiteStatement;
+
+class SQLiteConnection
+{
+public:
+	SQLiteConnection( std::string url );
+	virtual ~SQLiteConnection();
+
+	void connect();
+	void disconnect();
+
+	SQLiteCompiledStatement* compile( SQLiteStatement& query );
+	//unsigned long getLastOID();
+
+	bool equal_pimple( SQLiteConnection& rhs ) { return pimpl == rhs.pimpl; }
+
+private:
+	class SQLiteConnectionImpl;
+	std::shared_ptr<SQLiteConnectionImpl> pimpl;
+};
+
+struct sqlite3;
+struct sqlite3_stmt;
 
 /** \brief Executable object
  *
  * A compiled statement is a kind of byte-code object which can be fed
  * to the database for execution.
- *
- * Note: destructor is public and non-virtual. This is a terminal class.
  */
-class SQLiteCompiledStatement : public SQLCompiledStatement
+class SQLiteCompiledStatement
 {
 public:
-	virtual ~SQLiteCompiledStatement();
+    enum {
+        END_OF_RECORDS = 0,
+        VALID_RECORD = 1,
+    };
 
-	virtual void set_parameter( std::string parameter, double buffer );
-	virtual void set_parameter( std::string parameter, int buffer );
-	virtual void set_parameter( std::string parameter, std::string buffer );
-	virtual void set_parameter( std::string parameter, void * buffer, int size );
+	void set_parameter( std::string parameter, double buffer );
+	void set_parameter( std::string parameter, int buffer );
+	void set_parameter( std::string parameter, std::string buffer );
+	void set_parameter( std::string parameter, void * buffer, int size );
 
-	virtual void unset_parameters();
+	void unset_parameters();
 
-	virtual int step();
-	virtual void rewind();
+	int step();
+	void rewind();
 
-	virtual void read( std::string column_name, double * buffer );
-	virtual void read( std::string column_name, int * buffer );
-	virtual void read( std::string column_name, std::string& buffer );
-	virtual void read( std::string column_name, void * buffer, int size );
+	void read( std::string column_name, double * buffer );
+	void read( std::string column_name, int * buffer );
+	void read( std::string column_name, std::string& buffer );
+	void read( std::string column_name, void * buffer, int size );
+
+	unsigned long get_insert_id();
 
 private:
+	class SQLiteCompiledStatementImpl;
+	std::shared_ptr<SQLiteCompiledStatementImpl> pimpl;
+
 	/* SQLiteConnection is the only class allowed to create compiled statements
 	 * So declare the constructor private and make SQLiteConnection it's one and only friend
 	 */
-	class SQLiteCompiledStatementImpl;
-	SQLiteCompiledStatement( std::shared_ptr<SQLiteCompiledStatementImpl> pimpl_init );
-
+	SQLiteCompiledStatement( sqlite3* db_handle, std::string sql );
 	friend class SQLiteConnection;
-
-	std::shared_ptr<SQLiteCompiledStatementImpl> pimpl;
 };
 
-#if 0
-/** \brief Base class for SQLite SQL statement construction
+/** \brief Base class for SQL statement construction
  *
  * Implement sub classes of this to create SQL strings. Reimplement
  * the to_string function and return the SQL string you want to
  * send to the database.
  *
  * Feed an object of your derived class to the "compile" method
- * of the SQLiteConnection class.
+ * of the DBConnection class.
  *
  * The statement terminator (;) is automatically added.
  */
@@ -111,28 +116,7 @@ protected:
 
 	virtual std::string to_string() const = 0;
 };
-#endif // 0
 
-/** \brief Encapsulation of a SQLite3 database.
- *
- */
-class SQLiteConnection : public DBConnection
-{
-public:
-	SQLiteConnection( std::string database );
-	virtual ~SQLiteConnection();
-
-	SQLCompiledStatement* compile( SQLStatement& query );
-	//SQLiteCompiledStatement compile( SQLiteStatement& query );
-
-	unsigned long getLastOID();	/**< returns row id of last inserted row */
-
-private:
-	class SQLiteConnectionImpl;
-	std::shared_ptr<SQLiteConnectionImpl> pimpl;
-};
-
-#if 0
 /** \brief Simplest statement construction possible
  *
  * This class is both an example of how to derive from SQLiteStatement
@@ -144,13 +128,40 @@ class SQLiteStatementString : public SQLiteStatement
 {
 public:
 	SQLiteStatementString( std::string init ) : statement( init) {};
-	virtual ~SQLiteStatementString(){};
+	virtual ~SQLiteStatementString() {};
 
 private:
 	std::string statement;
 
 	virtual std::string to_string() const { return statement; };
 };
-#endif // 0
+
+/** \brief Exception class for the DBAccess tool kit. Base class for exception tree.
+ *
+ * \todo I could add a member function get_type which could indicate if the error
+ * was generated by the database or the toolkit.
+ * On the other hand, it might be cleaner to derive separate error classes from
+ * this base class.
+ */
+class SQLiteAccessError
+{
+public:
+    /** \brief Construct an exception object with a status code and a message*/
+	SQLiteAccessError( int status_init, std::string msg_init ) : status( status_init ), message( msg_init ) {};
+
+	/** \brief Destructor is virtual. Class is not a terminal class */
+	virtual ~SQLiteAccessError() {};
+
+    std::string details() {
+        return std::string("*** Error occurred: ") + message + std::string(" (code: ") + std::to_string(status) + std::string(")");
+    }
+
+     /** \brief Return the error code */
+	int what() { return status; };
+
+protected:
+	int status;
+	std::string message;
+};
 
 #endif

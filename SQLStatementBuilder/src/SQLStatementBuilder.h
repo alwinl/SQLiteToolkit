@@ -62,9 +62,6 @@ Defines the following classes:
 /**
  * Template definitions
  */
-template<typename T> std::string to_string( T& value );
-template<> std::string to_string<std::string>( std::string& value );
-
 template<typename T> std::string fold_left( std::vector<T> array, std::string joiner );
 
 /**
@@ -357,11 +354,8 @@ public:
  */
 class ColumnDef
 {
-protected:
-	ColumnDef(std::string name, std::string type, int fieldSize = 0);
-
 public:
-	virtual ~ColumnDef();
+	ColumnDef(std::string name, std::string type, int fieldSize = 0);
 
 	typedef enum { NONE, ROLLBACK, ABORT, FAIL, IGNORE, REPLACE } eConflictResolutionType;
 
@@ -390,8 +384,6 @@ protected:
 	std::string getFieldSize();
 	std::string getResolution(eConflictResolutionType resolution);
 	std::string getTypeNames();
-
-	friend class CreateTableStatement;
 };
 
 /**
@@ -466,7 +458,7 @@ protected:
 	std::string	             m_overwrite;
 	std::string	             m_unique;
 
-	virtual std::string to_string();
+	virtual std::string to_string() const;
 };
 
 /**
@@ -487,7 +479,7 @@ protected:
 	std::string	m_overwrite;
 	std::string	m_tempory;
 
-	virtual std::string to_string();
+	virtual std::string to_string() const;
 };
 
 /**
@@ -531,7 +523,7 @@ protected:
 	std::string	m_overwrite;
 	std::string	m_tempory;
 
-	virtual std::string to_string();
+	virtual std::string to_string() const;
 };
 
 /**
