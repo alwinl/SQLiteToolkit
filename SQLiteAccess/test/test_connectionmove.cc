@@ -124,14 +124,14 @@ void ConnectionMoveTest::multiple_prepared_statements()
         SQLiteStatementString temp("create table if not exists persons ( firstname text, lastname text, age integer, height double )");
         SQLiteCompiledStatement * table_creation = first.compile( temp );
 
+        CPPUNIT_ASSERT_MESSAGE( "Table creation", table_creation->step() == 0);
+        delete table_creation;
+
         SQLiteStatementString insert_sql("insert into persons ( firstname, lastname, age, height) values ( \'John\', \'Doe\', \"44\", \"1.82\" )");
         SQLiteCompiledStatement * insert_statement = first.compile( insert_sql );
 
         SQLiteStatementString select_sql("select * from persons");
         SQLiteCompiledStatement * select_statement = first.compile( select_sql );
-
-        CPPUNIT_ASSERT_MESSAGE( "Table creation", table_creation->step() == 0);
-        delete table_creation;
 
         CPPUNIT_ASSERT_MESSAGE( "Inserting", insert_statement->step() == 1 );
 
