@@ -26,7 +26,7 @@ CPPUNIT_TEST_SUITE_REGISTRATION( CompilationTest );
 void CompilationTest::setUp()
 {
 	try {
-        conn = new SQLiteConnection( "test_compilation.db" );
+		conn = new SQLiteConnection( "test_compilation.db" );
 	}
 	catch( SQLiteAccessError& e ) {
 		CPPUNIT_FAIL( e.details() );
@@ -46,7 +46,7 @@ void CompilationTest::tearDown()
 void CompilationTest::valid_statement_should_compile()
 {
 	try {
-	    SQLiteStatementString temp("create table if not exists person(name text, lastname text, age integer)");
+		SQLiteStatementString temp("create table if not exists person(name text, lastname text, age integer)");
 		SQLiteCompiledStatement* statement = conn->compile( temp );
 		delete statement;
 	}
@@ -61,7 +61,7 @@ void CompilationTest::valid_statement_should_compile()
 void CompilationTest::invalid_statement_should_fail()
 {
 	try {
-	    SQLiteStatementString temp("this is wrong");
+		SQLiteStatementString temp("this is wrong");
 		conn->compile( temp );
 
 		CPPUNIT_FAIL( "Exception should have occurred whilst processing an invalid statement");
@@ -78,10 +78,10 @@ void CompilationTest::invalid_statement_should_fail()
 void CompilationTest::empty_statement_should_fail()
 {
 	try {
-	    SQLiteStatementString temp("");
+		SQLiteStatementString temp("");
 		conn->compile(temp);
 
-        // SQLite does not regard an empty statement as an error, but our toolkit throws an exception
+		// SQLite does not regard an empty statement as an error, but our toolkit throws an exception
 		CPPUNIT_FAIL( "Exception should have occurred whilst processing an empty statement");
 	}
 	catch( SQLiteAccessError& e ) {
@@ -119,10 +119,10 @@ void CompilationTest::CompileIncompleteStatementTest()
 void CompilationTest::comment_only_statement_should_fail()
 {
 	try {
-	    SQLiteStatementString temp("/* this is a comment only statement*/");
+		SQLiteStatementString temp("/* this is a comment only statement*/");
 		conn->compile( temp );
 
-        // Our toolkit is a bit stricter than SQLite. The toolkit will throw an exception
+		// Our toolkit is a bit stricter than SQLite. The toolkit will throw an exception
 		CPPUNIT_FAIL( "Exception should have occurred whilst processing an comment only statement");
 	}
 	catch( SQLiteAccessError& e ) {
