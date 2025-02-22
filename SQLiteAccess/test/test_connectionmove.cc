@@ -21,6 +21,12 @@
 
 #include "sqliteaccess.h"
 
+#include <string>
+#include <algorithm>
+#include <iterator>
+#include <iostream>
+#include <ostream>
+
 CPPUNIT_TEST_SUITE_REGISTRATION( ConnectionMoveTest );
 
 void ConnectionMoveTest::test_copy_constructor()
@@ -36,8 +42,32 @@ void ConnectionMoveTest::test_copy_constructor()
 		table_creation->step();
 		delete table_creation;
 
+		SQLiteStatementString check("SELECT name FROM sqlite_master WHERE type='table' AND name='persons'");
+
+		SQLiteCompiledStatement * table_check = original_connection.compile( check );
+
+		std::vector<std::string> names = table_check->column_names();
+		std::copy( names.begin(), names.end(), std::ostream_iterator<std::string>(std::cout, " ") );
+		table_check->step();
+		std::string output;
+		table_check->read( "name", output );
+
+		std::cout << output;
+
+		SQLiteStatementString check2("PRAGMA table_info(persons)");
+
+		SQLiteCompiledStatement * table_check2 = original_connection.compile( check2 );
+		std::vector<std::string> names2 = table_check2->column_names();
+		std::copy( names2.begin(), names2.end(), std::ostream_iterator<std::string>(std::cout, " ") );
+
+		while( table_check2->step() ) {
+
+		}
+
+
+
 		//SQLiteStatementString insert_sql("insert into persons (firstname, lastname, age, height) values (\"John\", \"Doe\", 44, 1.82 )");
-		SQLiteStatementString insert_sql("insert into persons (firstname, lastname) values (\'John\', \'Doe\' )");
+		SQLiteStatementString insert_sql("insert into persons (firstname, lastname) values ('John', 'Doe' )");
 		SQLiteCompiledStatement * insert_statement = original_connection.compile( temp );
 		int result = insert_statement->step();
 		CPPUNIT_ASSERT_EQUAL_MESSAGE( "inserting record failed", 1, result );
