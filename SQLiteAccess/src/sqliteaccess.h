@@ -23,6 +23,7 @@
 #define SQLITEACCES_H
 
 #include <string>
+#include <vector>
 #include <memory>
 
 class SQLiteCompiledStatement;
@@ -79,6 +80,8 @@ public:
 	void read( std::string column_name, void * buffer, int size );
 
 	unsigned long get_insert_id();
+
+	std::vector<std::string> column_names();
 
 private:
 	class SQLiteCompiledStatementImpl;

@@ -51,6 +51,8 @@ public:
 
 	unsigned long get_insert_id();
 
+	std::vector<std::string> column_names();
+
 private:
 	sqlite3_stmt* statement = nullptr;
 
@@ -134,6 +136,21 @@ void SQLiteCompiledStatement::SQLiteCompiledStatementImpl::extract_columns()
 		for( int i = 0; i < column_count; i++ )
 			columns[ sqlite3_column_name(statement, i) ] = i;
 	}
+}
+
+std::vector<std::string> SQLiteCompiledStatement::column_names() { return pimpl->column_names(); }
+
+std::vector<std::string> SQLiteCompiledStatement::SQLiteCompiledStatementImpl::column_names()
+{
+	std::vector<std::string> names;
+    int column_count = sqlite3_column_count( statement );
+
+    if( column_count != 0 ) {
+		for( int i = 0; i < column_count; i++ )
+			names.emplace_back( sqlite3_column_name(statement, i) );
+	}
+
+	return names;
 }
 
 SQLiteCompiledStatement::SQLiteCompiledStatementImpl::~SQLiteCompiledStatementImpl()
