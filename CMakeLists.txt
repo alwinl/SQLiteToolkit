@@ -30,6 +30,7 @@ set(CPACK_PROJECT_VERSION ${PROJECT_VERSION})
 include(CPack)
 
 add_subdirectory(SQLiteAccess)
-add_subdirectory(SQLStatementBuilder)
+add_subdirectory(SQLiteBuilder)
 add_subdirectory(SQLiteScoop)
-add_subdirectory(sqlite_tester)
+
+add_subdirectory(MySQLAccess)

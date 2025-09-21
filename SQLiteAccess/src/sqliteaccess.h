@@ -155,12 +155,12 @@ public:
 	/** \brief Destructor is virtual. Class is not a terminal class */
 	virtual ~SQLiteAccessError() {};
 
-    std::string details() {
+    std::string details() const {
         return std::string("*** Error occurred: ") + message + std::string(" (code: ") + std::to_string(status) + std::string(")");
     }
 
      /** \brief Return the error code */
-	int what() { return status; };
+	int what() const { return status; };
 
 protected:
 	int status;

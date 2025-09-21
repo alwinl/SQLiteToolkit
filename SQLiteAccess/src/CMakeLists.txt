@@ -20,7 +20,7 @@
 find_package(SQLite3 REQUIRED)
 
 add_library(
-	DBAccess
+	SQLiteAccess
 
 	sqliteaccesserror.cc
 	sqliteaccess.h
@@ -28,7 +28,7 @@ add_library(
 	sqlitestatement.cc
 )
 
-target_include_directories(DBAccess PRIVATE ${SQLite3_INCLUDE_DIRS})
+target_include_directories(SQLiteAccess PRIVATE ${SQLite3_INCLUDE_DIRS})
 
-target_include_directories(DBAccess INTERFACE ./)
-target_link_libraries(DBAccess INTERFACE ${SQLite3_LIBRARIES} )
+target_include_directories(SQLiteAccess INTERFACE ./)
+target_link_libraries(SQLiteAccess INTERFACE ${SQLite3_LIBRARIES} )

@@ -23,7 +23,7 @@
 #include "sqlitedataset.h"
 
 #include "sqliteresolver.h"
-#include "SQLStatementBuilder.h"
+#include "SQLiteBuilder.h"
 
 /** Integer resolver */
 int SQLiteIntResolver::write( CreateTableStatement& statement ) { statement.addColumn( column_name, "integer" ); return 0; }

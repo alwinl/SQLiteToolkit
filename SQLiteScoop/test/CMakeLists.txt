@@ -17,29 +17,15 @@
 # MA 02110-1301, USA.
 #
 
-
-find_package(PkgConfig REQUIRED)
-pkg_check_modules( CPPUNIT REQUIRED cppunit)
-
-add_library( SQLiteScoop_test_setup INTERFACE )
-target_compile_definitions( SQLiteScoop_test_setup INTERFACE ${CPPUNIT_CFLAGS_OTHER} )
-target_include_directories( SQLiteScoop_test_setup INTERFACE ${CPPUNIT_INCLUDE_DIRS} )
-target_link_directories( SQLiteScoop_test_setup INTERFACE ${CPPUNIT_LIBRARY_DIRS} )
-target_link_libraries( SQLiteScoop_test_setup INTERFACE ${CPPUNIT_LIBRARIES} )
+include( GoogleTest )
 
 add_executable(
 	SQLiteScoop_test
 
-	test_runner.cc
-	test_sqliteresolver.h
-	test_sqlitedataset.h
-	test_sqliteschemaset.h
-	test_sqlitedataset.cc
-	test_sqliteresolver.cc
-	test_sqliteschemaset.cc
+	gtest_dataset.cc
+	gtest_resolver.cc
+	gtest_schemaset.cc
 )
 
-target_link_libraries(SQLiteScoop_test PRIVATE SQLiteScoop_test_setup SQLScoop)
-
-add_test(SQLiteDataSetTest::InsertOperation SQLiteScoop_test SQLiteDataSetTest::InsertOperation)
-
+target_link_libraries( SQLiteScoop_test gtest gtest_main SQLScoop )
+gtest_discover_tests( SQLiteScoop_test )

@@ -1,0 +1,60 @@
+@startuml SQLiteToolkit
+
+' Base exception class
+class SQLiteAccessError {
+  -status : int
+  -message : std::string
+
+  +SQLiteAccessError(status_init: int, msg_init: std::string)
+  
+  +what() : int
+  +details() : std::string
+}
+
+' Abstract base for SQL statements
+abstract class SQLiteStatement {
+    {abstract}+~SQLiteStatement()
+
+	+get_statement() : std::string
+	+std::string() <<operator>>
+
+	{abstract} -to_string() : std::string
+}
+
+' Concrete SQL statement from string
+class SQLiteStatementString extends SQLiteStatement {
+  -statement : std::string
+  +SQLiteStatementString(init: std::string)
+
+  -to_string() : std::string <<override>>
+}
+
+' Compiled statement wrapper
+class SQLiteCompiledStatement {
+'   enum Result {
+'     END_OF_RECORDS = 0
+'     VALID_RECORD = 1
+'   }
+  +step() : int
+  +reset()
+  +column_int(index: int) : int
+  +column_text(index: int) : std::string
+  +column_double(index: int) : double
+  +column_count() : int
+}
+
+' Database connection
+class SQLiteConnection {
+  +SQLiteConnection(url: std::string)
+  +~SQLiteConnection()
+  
+  +compile(stmt: SQLiteStatement) : SQLiteCompiledStatement
+  +equal_pimple( SQLiteConnection& rhs ) : bool
+}
+
+' Relationships
+SQLiteConnection "1" *-- "many" SQLiteCompiledStatement
+' SQLiteStatement <|-- SQLiteStatementString
+SQLiteCompiledStatement ..> SQLiteAccessError
+
+@enduml

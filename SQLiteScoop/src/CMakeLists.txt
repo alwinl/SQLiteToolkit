@@ -33,7 +33,7 @@ add_library(
 )
 
 target_include_directories(SQLScoop PRIVATE ${SQLite3_INCLUDE_DIRS} )
-target_link_libraries(SQLScoop PRIVATE DBAccess SQLStatementBuilder)
+target_link_libraries(SQLScoop PRIVATE SQLiteAccess SQLiteBuilder)
 
 target_include_directories(SQLScoop INTERFACE ./)
-target_link_libraries(SQLScoop INTERFACE ${SQLite3_LIBRARIES} DBAccess SQLStatementBuilder)
+target_link_libraries(SQLScoop INTERFACE ${SQLite3_LIBRARIES} SQLiteAccess SQLiteBuilder)
