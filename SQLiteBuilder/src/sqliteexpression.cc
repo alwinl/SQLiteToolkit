@@ -15,13 +15,10 @@
  * along with this program; if not, write to the Free Software
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston,
  * MA 02110-1301, USA.
- *
- *
  */
 
 /**
- *  @file sqliteexpression.cpp	Implementation of the expression class
- *
+ *  @file sqliteexpression.cc	Implementation of the expression class
  *
  *	Implements:
  *		Expression
@@ -29,20 +26,12 @@
 
 #include "SQLiteBuilder.h"	 // own header
 
-using namespace std;
-
 Expression EXPR_TRUE( "true" );
 Expression EXPR_FALSE( "false" );
 Expression EXPR_NULL( "NULL" );
 Expression EXPR_TIME( "CURRENT_TIME" );
 Expression EXPR_DATE( "CURRENT_DATE" );
 Expression EXPR_TIMESTAMP( "CURRENT_TIMESTAMP" );
-
-/** class Expression */
-
-
-
-
 
 // Logical operators
 Expression& Expression::operator==(const Expression& rhs)
@@ -61,13 +50,11 @@ Expression& Expression::operator==(const Expression& rhs)
 			return *this;
 		}
 
-		string temp = "! (" + m_value + ")";
-		m_value = temp;
+		m_value = "! (" + m_value + ")";
 		return *this;
 	}
 
-	string temp( "(" + m_value + ") == (" + rhs.m_value + ")" );
-	m_value = temp;
+	m_value = "(" + m_value + ") == (" + rhs.m_value + ")";
 	return *this;
 }
 
@@ -87,13 +74,11 @@ Expression& Expression::operator!=(const Expression& rhs)
 			return *this;
 		}
 
-		string temp = "! (" + m_value + ")";
-		m_value = temp;
+		m_value = "! (" + m_value + ")";
 		return *this;
 	}
 
-	string temp( "(" + m_value + ") != (" + rhs.m_value + ")" );
-	m_value = temp;
+	m_value = "(" + m_value + ") != (" + rhs.m_value + ")";
 	return *this;
 }
 
@@ -109,8 +94,7 @@ Expression& Expression::operator!()
 		return *this;
 	}
 
-	string temp = "! (" + m_value + ")";
-	m_value = temp;
+	m_value = "! (" + m_value + ")";
 	return *this;
 }
 
@@ -129,9 +113,7 @@ Expression& Expression::operator&&(const Expression& rhs)
 	if( rhs.m_value == "true" )										// ( expr && true ) ==> expr
 		return *this;
 
-	string temp = "(" + m_value + ") and (" + rhs.m_value + ")";
-	m_value = temp;
-
+	m_value = "(" + m_value + ") and (" + rhs.m_value + ")";
 	return *this;
 }
 
@@ -150,24 +132,20 @@ Expression& Expression::operator||(const Expression& rhs)
 	if( rhs.m_value == "false" )								// (expr || false ) ==> expr
 		return *this;
 
-	string temp = "(" + m_value + ") or (" + rhs.m_value + ")";
-	m_value = temp;
-
+	m_value = "(" + m_value + ") or (" + rhs.m_value + ")";
 	return *this;
 }
 
 // Numeric operators
 Expression& Expression::operator<(const Expression& rhs)
 {
-	string temp( "(" + m_value + ") < (" + rhs.m_value + ")" );
-	m_value = temp;
+	m_value = "(" + m_value + ") < (" + rhs.m_value + ")";
 	return *this;
 }
 
 Expression& Expression::operator<=(const Expression& rhs)
 {
-	string temp( "(" + m_value + ") <= (" + rhs.m_value + ")" );
-	m_value = temp;
+	m_value = "(" + m_value + ") <= (" + rhs.m_value + ")";
 	return *this;
 }
 
@@ -179,15 +157,13 @@ Expression& Expression::operator=(const Expression& rhs)
 
 Expression& Expression::operator>=(const Expression& rhs)
 {
-	string temp( "(" + m_value + ") >= (" + rhs.m_value + ")" );
-	m_value = temp;
+	m_value = "(" + m_value + ") >= (" + rhs.m_value + ")";
 	return *this;
 }
 
 Expression& Expression::operator>(const Expression& rhs)
 {
-	string temp( "(" + m_value + ") > (" + rhs.m_value + ")" );
-	m_value = temp;
+	m_value = "(" + m_value + ") > (" + rhs.m_value + ")";
 	return *this;
 }
 
