@@ -48,13 +48,13 @@ TEST( IntSQLiteConnection, can_insert_and_query )
 	SQLiteConnection connection( ":memory:" );
 
 	SQLiteStatementString create( "CREATE TABLE example (id INTEGER);" );
-	EXPECT_EQ( SQLiteCompiledStatement::StepResult::ACTION_STATEMENT, connection.compile( create.get_statement() ).step() );
+	EXPECT_EQ( SQLiteCompiledStatement::StepResult::ACTION_STATEMENT, connection.compile( create.get_sql() ).step() );
 
 	SQLiteStatementString insert( "INSERT INTO example VALUES (42);" );
-	EXPECT_EQ( SQLiteCompiledStatement::StepResult::ACTION_STATEMENT, connection.compile( insert.get_statement() ).step() );
+	EXPECT_EQ( SQLiteCompiledStatement::StepResult::ACTION_STATEMENT, connection.compile( insert.get_sql() ).step() );
 
 	SQLiteStatementString query( "SELECT id FROM example;" );
-	auto &statement = connection.compile( query.get_statement() );
+	auto &statement = connection.compile( query.get_sql() );
 
 	EXPECT_EQ( SQLiteCompiledStatement::StepResult::VALID_RECORD, statement.step() );
 
@@ -75,13 +75,13 @@ TEST( IntSQLiteConnection, can_have_multiple_prepared_statements )
 	SQLiteConnection db( ":memory:" );
 
 	{
-		SQLiteCompiledStatement &table_creation = db.compile( create_person_table.get_statement() );
+		SQLiteCompiledStatement &table_creation = db.compile( create_person_table.get_sql() );
 		EXPECT_EQ( SQLiteCompiledStatement::StepResult::ACTION_STATEMENT, table_creation.step() ) << "Table creation";
 		db.release( table_creation );
 	}
 
-	SQLiteCompiledStatement &select_statement = db.compile( select_all_persons.get_statement() );
-	SQLiteCompiledStatement &insert_statement = db.compile( insert_person.get_statement() );
+	SQLiteCompiledStatement &select_statement = db.compile( select_all_persons.get_sql() );
+	SQLiteCompiledStatement &insert_statement = db.compile( insert_person.get_sql() );
 
 	EXPECT_EQ( SQLiteCompiledStatement::StepResult::ACTION_STATEMENT, insert_statement.step() ) << "Inserting";
 	EXPECT_EQ( 1, insert_statement.get_affected_records() );
@@ -111,7 +111,7 @@ TEST( IntSQLiteConnection, can_have_named_parameters )
 		SQLiteStatementString create_person_table(
 			"create table if not exists persons ( firstname text, lastname text, age integer, height double );" );
 
-		SQLiteCompiledStatement &table_creation = db.compile( create_person_table.get_statement() );
+		SQLiteCompiledStatement &table_creation = db.compile( create_person_table.get_sql() );
 		EXPECT_EQ( SQLiteCompiledStatement::StepResult::ACTION_STATEMENT, table_creation.step() ) << "Table creation";
 		db.release( table_creation );
 	}
@@ -120,7 +120,7 @@ TEST( IntSQLiteConnection, can_have_named_parameters )
 		SQLiteStatementString insert_person(
 			"insert into persons ( firstname, lastname, age, height) values ( :first, :last, :age, :height );" );
 
-		SQLiteCompiledStatement &insert_statement = db.compile( insert_person.get_statement() );
+		SQLiteCompiledStatement &insert_statement = db.compile( insert_person.get_sql() );
 
 		insert_statement.set_parameter( ":first", "John" );
 		insert_statement.set_parameter( ":last", "Doe" );
@@ -137,7 +137,7 @@ TEST( IntSQLiteConnection, can_have_named_parameters )
 	{
 		SQLiteStatementString select_all_persons( "select * from persons;" );
 
-		SQLiteCompiledStatement &select_statement = db.compile( select_all_persons.get_statement() );
+		SQLiteCompiledStatement &select_statement = db.compile( select_all_persons.get_sql() );
 		ASSERT_EQ( SQLiteCompiledStatement::StepResult::VALID_RECORD, select_statement.step() ) << "Selecting";
 
 		std::string firstname;

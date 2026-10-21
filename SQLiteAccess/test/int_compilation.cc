@@ -26,7 +26,7 @@ TEST( IntCompilation, Valid_statement_should_compile )
 	SQLiteConnection conn( ":memory:" );
 	SQLiteStatementString valid_sql( "create table if not exists person(name text, lastname text, age integer);" );
 
-	EXPECT_NO_THROW( conn.compile( valid_sql.get_statement() ) );
+	EXPECT_NO_THROW( conn.compile( valid_sql.get_sql() ) );
 }
 
 TEST( IntCompilation, Invalid_statement_should_fail )
@@ -34,7 +34,7 @@ TEST( IntCompilation, Invalid_statement_should_fail )
 	SQLiteConnection conn( ":memory:" );
 	SQLiteStatementString invalid_sql( "this is wrong" );
 
-	EXPECT_THROW( conn.compile( invalid_sql.get_statement() ), SQLiteAccessError );
+	EXPECT_THROW( conn.compile( invalid_sql.get_sql() ), SQLiteAccessError );
 }
 
 TEST( IntCompilation, Empty_statement_should_fail )
@@ -43,7 +43,7 @@ TEST( IntCompilation, Empty_statement_should_fail )
 	SQLiteStatementString empty_sql( "" );
 
 	// SQLite does not regard an empty statement as an error, but our toolkit throws an exception
-	EXPECT_THROW( conn.compile( empty_sql.get_statement() ), SQLiteAccessError );
+	EXPECT_THROW( conn.compile( empty_sql.get_sql() ), SQLiteAccessError );
 }
 
 TEST( IntCompilation, Comment_only_statement_should_fail )
@@ -51,7 +51,7 @@ TEST( IntCompilation, Comment_only_statement_should_fail )
 	SQLiteConnection conn( ":memory:" );
 	SQLiteStatementString comment_only_sql( "/* this is a comment only statement*/" );
 
-	EXPECT_THROW( conn.compile( comment_only_sql.get_statement() ), SQLiteAccessError );
+	EXPECT_THROW( conn.compile( comment_only_sql.get_sql() ), SQLiteAccessError );
 }
 
 /*
@@ -64,7 +64,7 @@ TEST( IntCompilation, Incomplete_statement_should_fail )
 	SQLiteConnection conn( ":memory:" );
 	SQLiteStatementString incomplete_sql( "create table if not exists person(name text, lastname" );
 
-	EXPECT_THROW( conn.compile( incomplete_sql.get_statement() ), SQLiteAccessError );
+	EXPECT_THROW( conn.compile( incomplete_sql.get_sql() ), SQLiteAccessError );
 }
 
 TEST( IntCompilation, test_copy_constructor )
@@ -74,11 +74,11 @@ TEST( IntCompilation, test_copy_constructor )
 	SQLiteStatementString table_creation_sql(
 		"create table if not exists persons (firstname text, lastname text, age integer, height double );" );
 
-	EXPECT_EQ( SQLiteCompiledStatement::StepResult::ACTION_STATEMENT, connection.compile( table_creation_sql.get_statement() ).step() ) << "Table creation";
+	EXPECT_EQ( SQLiteCompiledStatement::StepResult::ACTION_STATEMENT, connection.compile( table_creation_sql.get_sql() ).step() ) << "Table creation";
 
 	SQLiteStatementString check( "SELECT name FROM sqlite_master WHERE type='table' AND name='persons';" );
 
-	SQLiteCompiledStatement &table_check = connection.compile( check.get_statement() );
+	SQLiteCompiledStatement &table_check = connection.compile( check.get_sql() );
 
 	std::vector<std::string> actual = table_check.get_column_names();
 	std::vector<std::string> expected { "name" };
@@ -97,10 +97,10 @@ TEST( IntCompilation, test_copy_constructor )
 	SQLiteStatementString insert_sql(
 		"insert into persons (firstname, lastname, age, height) values (\"John\", \"Doe\", 44, 1.82 );" );
 
-	ASSERT_EQ( SQLiteCompiledStatement::StepResult::ACTION_STATEMENT, connection.compile( insert_sql.get_statement() ).step() ) << "inserting record failed";
+	ASSERT_EQ( SQLiteCompiledStatement::StepResult::ACTION_STATEMENT, connection.compile( insert_sql.get_sql() ).step() ) << "inserting record failed";
 
 	SQLiteStatementString select_sql( "select * from persons;" );
-	SQLiteCompiledStatement &select_statement = connection.compile( select_sql.get_statement() );
+	SQLiteCompiledStatement &select_statement = connection.compile( select_sql.get_sql() );
 
 	unsigned int i = 0;
 	while( select_statement.step() == SQLiteCompiledStatement::StepResult::VALID_RECORD ) {

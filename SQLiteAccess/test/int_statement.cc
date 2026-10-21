@@ -73,11 +73,11 @@ TEST( IntStatement, ParameterTest )
 
 	SQLiteConnection conn( ":memory:" );
 
-	SQLiteCompiledStatement &create_person_table = conn.compile( create_person_table_sql.get_statement() );
+	SQLiteCompiledStatement &create_person_table = conn.compile( create_person_table_sql.get_sql() );
 	EXPECT_EQ( SQLiteCompiledStatement::StepResult::ACTION_STATEMENT, create_person_table.step() );
 
-	SQLiteCompiledStatement &insert_person = conn.compile( insert_person_sql.get_statement() );
-	SQLiteCompiledStatement &select_statement = conn.compile( select_all_persons_sql.get_statement() );
+	SQLiteCompiledStatement &insert_person = conn.compile( insert_person_sql.get_sql() );
+	SQLiteCompiledStatement &select_statement = conn.compile( select_all_persons_sql.get_sql() );
 
 	for( unsigned int i = 0; i < ( sizeof( personrecords ) / sizeof( personrecords[0] ) ); i++ ) {
 		insert_person.set_parameter( std::string( "$FNAME" ), personrecords[i].firstname );

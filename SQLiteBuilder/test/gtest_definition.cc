@@ -25,7 +25,7 @@ TEST( SQLiteBuilderTest, NoTableNameTest )
 {
 	try {
 		DropTableStatement stmt( "" );
-		stmt.get_statement();
+		stmt.get_sql();
 	}
 	catch( StatementError& e ) {
 		EXPECT_EQ( std::string("*** Error occurred: No drop object name defined"), e.details() );
@@ -37,32 +37,32 @@ TEST( SQLiteBuilderTest, NoTableNameTest )
 
 TEST( SQLiteBuilderTest, SimpleDropTests )
 {
-	EXPECT_EQ( std::string("DROP TABLE IF EXISTS DropObject;"), DropTableStatement( "DropObject" ).get_statement() );
-	EXPECT_EQ( std::string("DROP INDEX IF EXISTS DropObject;"), DropIndexStatement( "DropObject" ).get_statement() );
-	EXPECT_EQ( std::string("DROP TRIGGER IF EXISTS DropObject;"), DropTriggerStatement( "DropObject" ).get_statement() );
-	EXPECT_EQ( std::string("DROP VIEW IF EXISTS DropObject;"), DropViewStatement( "DropObject" ).get_statement() );
-	EXPECT_EQ( std::string("DROP VIEW IF EXISTS theDB.DropObject;"), DropViewStatement( "DropObject", true, "theDB" ).get_statement() );
-	EXPECT_EQ( std::string("DROP VIEW DropObject;"), DropViewStatement( "DropObject", false ).get_statement() );
-	EXPECT_EQ( std::string("DROP INDEX IF EXISTS DropObject;"), DropIndexStatement( "DropObject", true ).get_statement() );
+	EXPECT_EQ( std::string("DROP TABLE IF EXISTS DropObject;"), DropTableStatement( "DropObject" ).get_sql() );
+	EXPECT_EQ( std::string("DROP INDEX IF EXISTS DropObject;"), DropIndexStatement( "DropObject" ).get_sql() );
+	EXPECT_EQ( std::string("DROP TRIGGER IF EXISTS DropObject;"), DropTriggerStatement( "DropObject" ).get_sql() );
+	EXPECT_EQ( std::string("DROP VIEW IF EXISTS DropObject;"), DropViewStatement( "DropObject" ).get_sql() );
+	EXPECT_EQ( std::string("DROP VIEW IF EXISTS theDB.DropObject;"), DropViewStatement( "DropObject", true, "theDB" ).get_sql() );
+	EXPECT_EQ( std::string("DROP VIEW DropObject;"), DropViewStatement( "DropObject", false ).get_sql() );
+	EXPECT_EQ( std::string("DROP INDEX IF EXISTS DropObject;"), DropIndexStatement( "DropObject", true ).get_sql() );
 }
 
 TEST( SQLiteBuilderTest, TransactionTests )
 {
-	EXPECT_EQ( std::string("BEGIN TRANSACTION;"), BeginTransactionStatement().get_statement()  );
-	EXPECT_EQ( std::string("BEGIN DEFERED TRANSACTION;"), DeferedTransactionStatement().get_statement() );
-	EXPECT_EQ( std::string("BEGIN IMMEDIATE TRANSACTION;"), ImmediateTransactionStatement().get_statement() );
-	EXPECT_EQ( std::string("BEGIN EXCLUSIVE TRANSACTION;"),  ExclusiveTransactionStatement().get_statement() );
-	EXPECT_EQ( std::string("COMMIT TRANSACTION;"), CommitTransactionStatement().get_statement() );
-	EXPECT_EQ( std::string("RELEASE thispoint;"), ReleasepointTransactionStatement().set_savepoint_name("thispoint").get_statement() );
-	EXPECT_EQ( std::string("ROLLBACK TRANSACTION;"), RollbackTransactionStatement().get_statement() );
-	EXPECT_EQ( std::string("ROLLBACK TRANSACTION TO thispoint;"), RollbackTransactionStatement().set_savepoint_name("thispoint").get_statement() );
-	EXPECT_EQ( std::string("SAVEPOINT thispoint;"), SavepointTransactionStatement().set_savepoint_name("thispoint").get_statement() );
+	EXPECT_EQ( std::string("BEGIN TRANSACTION;"), BeginTransactionStatement().get_sql()  );
+	EXPECT_EQ( std::string("BEGIN DEFERED TRANSACTION;"), DeferedTransactionStatement().get_sql() );
+	EXPECT_EQ( std::string("BEGIN IMMEDIATE TRANSACTION;"), ImmediateTransactionStatement().get_sql() );
+	EXPECT_EQ( std::string("BEGIN EXCLUSIVE TRANSACTION;"),  ExclusiveTransactionStatement().get_sql() );
+	EXPECT_EQ( std::string("COMMIT TRANSACTION;"), CommitTransactionStatement().get_sql() );
+	EXPECT_EQ( std::string("RELEASE thispoint;"), ReleasepointTransactionStatement().set_savepoint_name("thispoint").get_sql() );
+	EXPECT_EQ( std::string("ROLLBACK TRANSACTION;"), RollbackTransactionStatement().get_sql() );
+	EXPECT_EQ( std::string("ROLLBACK TRANSACTION TO thispoint;"), RollbackTransactionStatement().set_savepoint_name("thispoint").get_sql() );
+	EXPECT_EQ( std::string("SAVEPOINT thispoint;"), SavepointTransactionStatement().set_savepoint_name("thispoint").get_sql() );
 }
 
 TEST( SQLiteBuilderTest, InvalidSavePointConstructionTest )
 {
 	try {
-		SavepointTransactionStatement().get_statement();
+		SavepointTransactionStatement().get_sql();
 		FAIL() << "Exception should have been generated";
 	}
 	catch( StatementError& e ) {
@@ -73,7 +73,7 @@ TEST( SQLiteBuilderTest, InvalidSavePointConstructionTest )
 TEST( SQLiteBuilderTest, InvalidSavePointTest )
 {
 	try {
-		SavepointTransactionStatement().set_savepoint_name("thispoint").set_savepoint_name("").get_statement();
+		SavepointTransactionStatement().set_savepoint_name("thispoint").set_savepoint_name("").get_sql();
 		FAIL() << "Exception should have been generated";
 	}
 	catch( StatementError& e ) {

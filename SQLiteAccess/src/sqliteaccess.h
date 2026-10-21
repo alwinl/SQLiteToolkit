@@ -32,7 +32,7 @@
  * the to_string function and return the SQL string you want to
  * send to the database.</p>
  *
- * <p>Feed the result of the get_statement function to the "compile" method
+ * <p>Feed the result of the get_sql function to the "compile" method
  * of the DBConnection class.</p>
  */
 class SQLiteStatement
@@ -40,7 +40,7 @@ class SQLiteStatement
 public:
 	virtual ~SQLiteStatement() = default;
 
-	std::string get_statement() const { return to_string(); }
+	std::string get_sql() const { return to_string(); }
 
 protected:
 	SQLiteStatement() = default;
@@ -77,12 +77,12 @@ public:
 	void set_parameter( const std::string &parameter, double buffer );
 	void set_parameter( const std::string &parameter, int buffer );
 	void set_parameter( const std::string &parameter, const std::string& buffer );
-	void set_parameter( const std::string &parameter, void *buffer, int size );
+	void set_parameter( const std::string &parameter, const void *buffer, int size );
 
 	void unset_parameters();
 
 	SQLiteCompiledStatement::StepResult step();
-	int rewind();
+	void rewind();
 
 	void read( const std::string &column_name, double *buffer );
 	void read( const std::string &column_name, int *buffer );
@@ -105,6 +105,8 @@ private:
  * <p>This object will be automatically destroyed when this connection object is destroyed, but
  * you can destroy it by feeding it to the release function.</p>
  * <p>Do not 'delete' the compiled statement you are given. You do not own it, hence you are given a reference ony.</p>
+ * <p>Note: you can only compile one sql statement at the time. Do not feed nore than one statement into compile.
+ * The function will ignore anything after the first SQL statement terminator</p>
  */
 class SQLiteConnection
 {
@@ -142,7 +144,7 @@ public:
 	{
 	}
 
-	int code() const noexcept { return status; };
+	int code() const noexcept { return status; }
 
 private:
 	int status;
@@ -154,12 +156,12 @@ private:
  *
  * Use the constructors string parameter to define the SQL string
  *
- * Get the sql string back by calling the get_statement() function;
+ * Get the sql string back by calling the get_sql() function;
  */
 class SQLiteStatementString : public SQLiteStatement
 {
 public:
-	SQLiteStatementString( const std::string &init ) : statement( init ) {};
+	SQLiteStatementString( std::string init ) : statement( std::move(init) ) {};
 
 private:
 	std::string statement;

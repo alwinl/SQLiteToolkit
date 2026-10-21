@@ -49,14 +49,14 @@ TEST( SQLiteCreateTest, SimpleTableName )
 {
 	InsertStatement stmt( "persons" );
 
-	EXPECT_EQ( stmt.get_statement(), string("INSERT INTO persons DEFAULT VALUES;") );
+	EXPECT_EQ( stmt.get_sql(), string("INSERT INTO persons DEFAULT VALUES;") );
 }
 
 TEST( SQLiteCreateTest, TableAndDBName )
 {
 	InsertStatement stmt( "persons", "TheDB" );
 
-	EXPECT_EQ( stmt.get_statement(), string("INSERT INTO TheDB.persons DEFAULT VALUES;") );
+	EXPECT_EQ( stmt.get_sql(), string("INSERT INTO TheDB.persons DEFAULT VALUES;") );
 }
 
 TEST( SQLiteCreateTest, SimpleAssignments )
@@ -66,7 +66,7 @@ TEST( SQLiteCreateTest, SimpleAssignments )
 	stmt.addAssignment( "firstname", "'Joe'" );
 	stmt.addAssignment( "lastname", "'Blog'" );
 
-	EXPECT_EQ( stmt.get_statement(), string("INSERT INTO persons ( firstname, lastname ) VALUES ( 'Joe', 'Blog' );") );
+	EXPECT_EQ( stmt.get_sql(), string("INSERT INTO persons ( firstname, lastname ) VALUES ( 'Joe', 'Blog' );") );
 }
 
 TEST( SQLiteCreateTest, SelectAssignment )
@@ -77,7 +77,7 @@ TEST( SQLiteCreateTest, SelectAssignment )
 
 	stmt.setSelectStatement( selector );
 
-	EXPECT_EQ( stmt.get_statement(), string("INSERT INTO persons SELECT * FROM other;") );
+	EXPECT_EQ( stmt.get_sql(), string("INSERT INTO persons SELECT * FROM other;") );
 }
 
 TEST( SQLiteCreateTest, ConflictTest )
@@ -89,7 +89,7 @@ TEST( SQLiteCreateTest, ConflictTest )
 
 	stmt.setConflictResolution( InsertStatement::REPLACE );
 
-	EXPECT_EQ( stmt.get_statement(), string("INSERT OR REPLACE INTO persons ( firstname, lastname ) VALUES ( 'Joe', 'Blog' );") );
+	EXPECT_EQ( stmt.get_sql(), string("INSERT OR REPLACE INTO persons ( firstname, lastname ) VALUES ( 'Joe', 'Blog' );") );
 }
 
 TEST( SQLiteCreateTest, TemporyTest1 )
@@ -98,7 +98,7 @@ TEST( SQLiteCreateTest, TemporyTest1 )
 					.addAssignment( "firstname", Expression("'Joe'") )
 					.addAssignment( "lastname", "'Blog'" )
 					.setConflictResolution( InsertStatement::FAIL )
-					.get_statement(),
+					.get_sql(),
 				string("INSERT OR FAIL INTO persons ( firstname, lastname ) VALUES ( 'Joe', 'Blog' );") );
 }
 
@@ -107,7 +107,7 @@ TEST( SQLiteCreateTest, TemporyTest2 )
 	EXPECT_EQ( InsertStatement( "persons" )
 					.setSelectStatement( SelectCore( SingleSource( "other" ) ) )
 					.setConflictResolution( InsertStatement::FAIL )
-					.get_statement(),
+					.get_sql(),
 				string("INSERT OR FAIL INTO persons SELECT * FROM other;") );
 }
 
@@ -401,7 +401,7 @@ TEST( SQLiteRetrieveTest, SimpleConstructionTest )
 {
 	SelectStatement stmt( SelectCore(SingleSource( "table" )) );
 
-	EXPECT_EQ( string( "SELECT * FROM table;" ), stmt.get_statement() );
+	EXPECT_EQ( string( "SELECT * FROM table;" ), stmt.get_sql() );
 }
 
 TEST( SQLiteRetrieveTest, ExtraSelectCoreTest )
@@ -410,7 +410,7 @@ TEST( SQLiteRetrieveTest, ExtraSelectCoreTest )
 
 	stmt.add( SelectCore( SingleSource( "person" ) ), SelectStatement::UNION );
 
-	EXPECT_EQ( string( "SELECT * FROM table UNION SELECT * FROM person;" ), stmt.get_statement() );
+	EXPECT_EQ( string( "SELECT * FROM table UNION SELECT * FROM person;" ), stmt.get_sql() );
 }
 
 TEST( SQLiteRetrieveTest, MultipleSelectCoresTest )
@@ -422,7 +422,7 @@ TEST( SQLiteRetrieveTest, MultipleSelectCoresTest )
 	stmt.add( SelectCore( SingleSource( "person3" ) ), SelectStatement::INTERSECT );
 	stmt.add( SelectCore( SingleSource( "person4" ) ), SelectStatement::EXCEPT );
 
-	EXPECT_EQ( string( "SELECT * FROM table UNION SELECT * FROM person UNION ALL SELECT * FROM person2 INTERSECT SELECT * FROM person3 EXCEPT SELECT * FROM person4;" ), stmt.get_statement() );
+	EXPECT_EQ( string( "SELECT * FROM table UNION SELECT * FROM person UNION ALL SELECT * FROM person2 INTERSECT SELECT * FROM person3 EXCEPT SELECT * FROM person4;" ), stmt.get_sql() );
 }
 
 TEST( SQLiteRetrieveTest, SingleOrderingTermTest )
@@ -431,7 +431,7 @@ TEST( SQLiteRetrieveTest, SingleOrderingTermTest )
 
 	stmt.addOrderingTerm( "lastname" );
 
-	EXPECT_EQ( string( "SELECT * FROM table ORDER BY lastname;" ), stmt.get_statement() );
+	EXPECT_EQ( string( "SELECT * FROM table ORDER BY lastname;" ), stmt.get_sql() );
 }
 
 TEST( SQLiteRetrieveTest, MultipleOrderingTermTest )
@@ -441,7 +441,7 @@ TEST( SQLiteRetrieveTest, MultipleOrderingTermTest )
 	stmt.addOrderingTerm( "lastname" );
 	stmt.addOrderingTerm( "age" );
 
-	EXPECT_EQ( string( "SELECT * FROM table ORDER BY lastname, age;" ), stmt.get_statement() );
+	EXPECT_EQ( string( "SELECT * FROM table ORDER BY lastname, age;" ), stmt.get_sql() );
 }
 
 TEST( SQLiteRetrieveTest, AddLimitTest )
@@ -450,7 +450,7 @@ TEST( SQLiteRetrieveTest, AddLimitTest )
 
 	stmt.add( 30 );
 
-	EXPECT_EQ( string( "SELECT * FROM table LIMIT 30;" ), stmt.get_statement() );
+	EXPECT_EQ( string( "SELECT * FROM table LIMIT 30;" ), stmt.get_sql() );
 }
 
 TEST( SQLiteRetrieveTest, AddLimitAndOffsetTest )
@@ -459,7 +459,7 @@ TEST( SQLiteRetrieveTest, AddLimitAndOffsetTest )
 
 	stmt.add( 30, 50 );
 
-	EXPECT_EQ( string( "SELECT * FROM table LIMIT 30 OFFSET 50;" ), stmt.get_statement() );
+	EXPECT_EQ( string( "SELECT * FROM table LIMIT 30 OFFSET 50;" ), stmt.get_sql() );
 }
 
 TEST( SQLiteRetrieveTest, TemporyTest )
@@ -470,7 +470,7 @@ TEST( SQLiteRetrieveTest, TemporyTest )
 							.add( 30, 50)
 							.addOrderingTerm( "lastname" )
 							.addOrderingTerm( "age" )
-							.get_statement() );
+							.get_sql() );
 }
 
 /**
@@ -492,14 +492,14 @@ TEST( SQLiteSimpleSelectTest, SimpleConstructionTest )
 {
 	SimpleSelectStatement stmt( "table" );
 
-	EXPECT_EQ( string( "SELECT * FROM table;" ), stmt.get_statement() );
+	EXPECT_EQ( string( "SELECT * FROM table;" ), stmt.get_sql() );
 }
 
 TEST( SQLiteSimpleSelectTest, TableAliasTest )
 {
 	SimpleSelectStatement stmt( "table", "", "an_alias" );
 
-	EXPECT_EQ( string( "SELECT * FROM table AS an_alias;" ), stmt.get_statement() );
+	EXPECT_EQ( string( "SELECT * FROM table AS an_alias;" ), stmt.get_sql() );
 }
 
 TEST( SQLiteSimpleSelectTest, OneColumnTest )
@@ -508,7 +508,7 @@ TEST( SQLiteSimpleSelectTest, OneColumnTest )
 
 	stmt.addColumn("name");
 
-	EXPECT_EQ( string( "SELECT name FROM table;" ), stmt.get_statement() );
+	EXPECT_EQ( string( "SELECT name FROM table;" ), stmt.get_sql() );
 }
 
 TEST( SQLiteSimpleSelectTest, MultipleColumnTest )
@@ -519,7 +519,7 @@ TEST( SQLiteSimpleSelectTest, MultipleColumnTest )
 	stmt.addColumn("first_name");
 	stmt.addColumn("age");
 
-	EXPECT_EQ( string( "SELECT last_name, first_name, age FROM table;" ), stmt.get_statement() );
+	EXPECT_EQ( string( "SELECT last_name, first_name, age FROM table;" ), stmt.get_sql() );
 }
 
 TEST( SQLiteSimpleSelectTest, FilterTest )
@@ -530,7 +530,7 @@ TEST( SQLiteSimpleSelectTest, FilterTest )
 
 	stmt.addWhere( expr );
 
-	EXPECT_EQ( string( "SELECT * FROM table WHERE ((lastname) == (\"jones\")) and ((age) <= (40));" ), stmt.get_statement() );
+	EXPECT_EQ( string( "SELECT * FROM table WHERE ((lastname) == (\"jones\")) and ((age) <= (40));" ), stmt.get_sql() );
 }
 
 
@@ -543,7 +543,7 @@ TEST( SQLiteSimpleSelectTest, GroupByTest )
 
 	stmt.addHaving( Expression( "lastname" ) == "\"Jones\"" );
 
-	EXPECT_EQ( string( "SELECT * FROM table GROUP BY lastname, age HAVING (lastname) == (\"Jones\");" ), stmt.get_statement() );
+	EXPECT_EQ( string( "SELECT * FROM table GROUP BY lastname, age HAVING (lastname) == (\"Jones\");" ), stmt.get_sql() );
 }
 
 
@@ -553,7 +553,7 @@ TEST( SQLiteSimpleSelectTest, SingleOrderingTermTest )
 
 	stmt.addOrderingTerm( "lastname" );
 
-	EXPECT_EQ( string( "SELECT * FROM table ORDER BY lastname;" ), stmt.get_statement() );
+	EXPECT_EQ( string( "SELECT * FROM table ORDER BY lastname;" ), stmt.get_sql() );
 }
 
 TEST( SQLiteSimpleSelectTest, MultipleOrderingTermTest )
@@ -567,7 +567,7 @@ TEST( SQLiteSimpleSelectTest, MultipleOrderingTermTest )
 	stmt.addOrderingTerm( "lastname" );
 	stmt.addOrderingTerm( "age" );
 
-	EXPECT_EQ( string( "SELECT last_name, first_name, age FROM table ORDER BY lastname, age;" ), stmt.get_statement() );
+	EXPECT_EQ( string( "SELECT last_name, first_name, age FROM table ORDER BY lastname, age;" ), stmt.get_sql() );
 }
 
 TEST( SQLiteSimpleSelectTest, AddLimitTest )
@@ -576,7 +576,7 @@ TEST( SQLiteSimpleSelectTest, AddLimitTest )
 
 	stmt.addLimit( 30 );
 
-	EXPECT_EQ( string( "SELECT * FROM table LIMIT 30;" ), stmt.get_statement() );
+	EXPECT_EQ( string( "SELECT * FROM table LIMIT 30;" ), stmt.get_sql() );
 }
 
 TEST( SQLiteSimpleSelectTest, AddLimitAndOffsetTest )
@@ -585,7 +585,7 @@ TEST( SQLiteSimpleSelectTest, AddLimitAndOffsetTest )
 
 	stmt.addLimit( 30, 50 );
 
-	EXPECT_EQ( string( "SELECT * FROM table LIMIT 30 OFFSET 50;" ), stmt.get_statement() );
+	EXPECT_EQ( string( "SELECT * FROM table LIMIT 30 OFFSET 50;" ), stmt.get_sql() );
 }
 
 TEST( SQLiteSimpleSelectTest, TemporyTest )
@@ -595,7 +595,7 @@ TEST( SQLiteSimpleSelectTest, TemporyTest )
 							.addLimit( 30, 50)
 							.addOrderingTerm( "lastname" )
 							.addOrderingTerm( "age" )
-							.get_statement() );
+							.get_sql() );
 }
 
 /**
@@ -617,7 +617,7 @@ TEST( SQLiteUpdateTest, NoAssignmentsTest )
 {
 	UpdateStatement stmt( "persons" );
 
-	EXPECT_EQ( string( "/* cannot create update statement */"),  stmt.get_statement() );
+	EXPECT_EQ( string( "/* cannot create update statement */"),  stmt.get_sql() );
 }
 
 TEST( SQLiteUpdateTest, TableNameAndSimpleAssignmentsTest )
@@ -627,7 +627,7 @@ TEST( SQLiteUpdateTest, TableNameAndSimpleAssignmentsTest )
 	stmt.addAssignment( "firstname", Expression("'Joe'") );
 	stmt.addAssignment( "lastname", Expression("'Blog'") );
 
-	EXPECT_EQ( string( "UPDATE persons SET firstname = 'Joe', lastname = 'Blog';"), stmt.get_statement() );
+	EXPECT_EQ( string( "UPDATE persons SET firstname = 'Joe', lastname = 'Blog';"), stmt.get_sql() );
 }
 
 TEST( SQLiteUpdateTest, TableNameAndStringAssignmentsTest )
@@ -637,7 +637,7 @@ TEST( SQLiteUpdateTest, TableNameAndStringAssignmentsTest )
 	stmt.addAssignment( "firstname", "'Joe'" );
 	stmt.addAssignment( "lastname", "'Blog'" );
 
-	EXPECT_EQ( string( "UPDATE persons SET firstname = 'Joe', lastname = 'Blog';" ), stmt.get_statement() );
+	EXPECT_EQ( string( "UPDATE persons SET firstname = 'Joe', lastname = 'Blog';" ), stmt.get_sql() );
 }
 
 TEST( SQLiteUpdateTest, TableNameWithDBNameTest )
@@ -647,7 +647,7 @@ TEST( SQLiteUpdateTest, TableNameWithDBNameTest )
 	stmt.addAssignment( "firstname", Expression("'Joe'") );
 	stmt.addAssignment( "lastname", Expression("'Blog'") );
 
-	EXPECT_EQ( string( "UPDATE thedb.persons SET firstname = 'Joe', lastname = 'Blog';" ), stmt.get_statement() );
+	EXPECT_EQ( string( "UPDATE thedb.persons SET firstname = 'Joe', lastname = 'Blog';" ), stmt.get_sql() );
 }
 
 TEST( SQLiteUpdateTest, IndexTest )
@@ -659,7 +659,7 @@ TEST( SQLiteUpdateTest, IndexTest )
 
 	stmt.indexBy( "firstname_idx" );
 
-	EXPECT_EQ( string( "UPDATE persons INDEXED BY firstname_idx SET firstname = 'Joe', lastname = 'Blog';" ), stmt.get_statement() );
+	EXPECT_EQ( string( "UPDATE persons INDEXED BY firstname_idx SET firstname = 'Joe', lastname = 'Blog';" ), stmt.get_sql() );
 }
 
 TEST( SQLiteUpdateTest, ChangeIndexTest )
@@ -671,7 +671,7 @@ TEST( SQLiteUpdateTest, ChangeIndexTest )
 
 	stmt.indexBy( "lastname_idx" );
 
-	EXPECT_EQ( string( "UPDATE persons INDEXED BY lastname_idx SET firstname = 'Joe', lastname = 'Blog';" ), stmt.get_statement() );
+	EXPECT_EQ( string( "UPDATE persons INDEXED BY lastname_idx SET firstname = 'Joe', lastname = 'Blog';" ), stmt.get_sql() );
 }
 
 TEST( SQLiteUpdateTest, ResetIndexTest )
@@ -685,7 +685,7 @@ TEST( SQLiteUpdateTest, ResetIndexTest )
 
 	stmt.indexBy( "" );
 
-	EXPECT_EQ( string( "UPDATE persons SET firstname = 'Joe', lastname = 'Blog';" ), stmt.get_statement() );
+	EXPECT_EQ( string( "UPDATE persons SET firstname = 'Joe', lastname = 'Blog';" ), stmt.get_sql() );
 }
 
 TEST( SQLiteUpdateTest, ConditionTest )
@@ -699,7 +699,7 @@ TEST( SQLiteUpdateTest, ConditionTest )
 
 	stmt.setCondition( where_clause );
 
-	EXPECT_EQ( string( "UPDATE persons SET firstname = 'Joe', lastname = 'Blog' WHERE (firstname) == (Jane);" ), stmt.get_statement() );
+	EXPECT_EQ( string( "UPDATE persons SET firstname = 'Joe', lastname = 'Blog' WHERE (firstname) == (Jane);" ), stmt.get_sql() );
 }
 
 TEST( SQLiteUpdateTest, ResetConditionTest )
@@ -715,7 +715,7 @@ TEST( SQLiteUpdateTest, ResetConditionTest )
 
 	stmt.setCondition( EXPR_TRUE );
 
-	EXPECT_EQ( string( "UPDATE persons SET firstname = 'Joe', lastname = 'Blog';" ), stmt.get_statement() );
+	EXPECT_EQ( string( "UPDATE persons SET firstname = 'Joe', lastname = 'Blog';" ), stmt.get_sql() );
 }
 
 TEST( SQLiteUpdateTest, ConflictTest )
@@ -727,7 +727,7 @@ TEST( SQLiteUpdateTest, ConflictTest )
 
 	stmt.setConflictResolution( UpdateStatement::ROLLBACK );
 
-	EXPECT_EQ( string( "UPDATE OR ROLLBACK persons SET firstname = 'Joe', lastname = 'Blog';" ), stmt.get_statement() );
+	EXPECT_EQ( string( "UPDATE OR ROLLBACK persons SET firstname = 'Joe', lastname = 'Blog';" ), stmt.get_sql() );
 }
 
 TEST( SQLiteUpdateTest, TemporyTest )
@@ -740,7 +740,7 @@ TEST( SQLiteUpdateTest, TemporyTest )
 			.setConflictResolution( UpdateStatement::IGNORE )
 			.indexBy( "index_1" )
 			.setCondition( Expression("lastname == 'noone'") )
-			.get_statement()
+			.get_sql()
 	);
 }
 
@@ -761,14 +761,14 @@ TEST( SQLiteDeleteTest, SimpleTest )
 {
 	DeleteStatement stmt("person");
 
-	EXPECT_EQ( string( "DELETE FROM person;" ), stmt.get_statement() );
+	EXPECT_EQ( string( "DELETE FROM person;" ), stmt.get_sql() );
 }
 
 TEST( SQLiteDeleteTest, SimpleWithDBNameTest )
 {
 	DeleteStatement stmt("person", "thedb");
 
-	EXPECT_EQ( string( "DELETE FROM thedb.person;" ), stmt.get_statement() );
+	EXPECT_EQ( string( "DELETE FROM thedb.person;" ), stmt.get_sql() );
 }
 
 TEST( SQLiteDeleteTest, IndexTest )
@@ -777,7 +777,7 @@ TEST( SQLiteDeleteTest, IndexTest )
 
 	stmt.indexBy( "firstname_idx" );
 
-	EXPECT_EQ( string("DELETE FROM person INDEXED BY firstname_idx;"), stmt.get_statement());
+	EXPECT_EQ( string("DELETE FROM person INDEXED BY firstname_idx;"), stmt.get_sql());
 }
 
 TEST( SQLiteDeleteTest, ChangeIndexTest )
@@ -787,7 +787,7 @@ TEST( SQLiteDeleteTest, ChangeIndexTest )
 	stmt.indexBy( "firstname_idx" );
 	stmt.indexBy( "lastname_idx" );
 
-	EXPECT_EQ( string("DELETE FROM person INDEXED BY lastname_idx;"), stmt.get_statement());
+	EXPECT_EQ( string("DELETE FROM person INDEXED BY lastname_idx;"), stmt.get_sql());
 }
 
 TEST( SQLiteDeleteTest, ResetIndexTest )
@@ -797,7 +797,7 @@ TEST( SQLiteDeleteTest, ResetIndexTest )
 	stmt.indexBy( "firstname_idx" );
 	stmt.indexBy( "" );
 
-	EXPECT_EQ( string("DELETE FROM person;"), stmt.get_statement() );
+	EXPECT_EQ( string("DELETE FROM person;"), stmt.get_sql() );
 }
 
 TEST( SQLiteDeleteTest, ConditionTest )
@@ -806,7 +806,7 @@ TEST( SQLiteDeleteTest, ConditionTest )
 
 	stmt.setCondition( Expression( "lastname" ) == Expression( "Doe" ) );
 
-	EXPECT_EQ( string("DELETE FROM person WHERE (lastname) == (Doe);"),  stmt.get_statement() );
+	EXPECT_EQ( string("DELETE FROM person WHERE (lastname) == (Doe);"),  stmt.get_sql() );
 }
 
 TEST( SQLiteDeleteTest, ResetConditionTest )
@@ -816,7 +816,7 @@ TEST( SQLiteDeleteTest, ResetConditionTest )
 	stmt.setCondition( Expression( "lastname" ) == Expression( "Doe" ) );
 	stmt.setCondition( Expression( EXPR_TRUE ) );
 
-	EXPECT_EQ( string("DELETE FROM person;"), stmt.get_statement() );
+	EXPECT_EQ( string("DELETE FROM person;"), stmt.get_sql() );
 }
 
 TEST( SQLiteDeleteTest, EverythingTest )
@@ -826,7 +826,7 @@ TEST( SQLiteDeleteTest, EverythingTest )
 	stmt.indexBy( "firstname_idx" );
 	stmt.setCondition( Expression( "lastname" ) == Expression( "Doe" ) );
 
-	EXPECT_EQ( string("DELETE FROM thedb.person INDEXED BY firstname_idx WHERE (lastname) == (Doe);"), stmt.get_statement() );
+	EXPECT_EQ( string("DELETE FROM thedb.person INDEXED BY firstname_idx WHERE (lastname) == (Doe);"), stmt.get_sql() );
 }
 
 TEST( SQLiteDeleteTest, TemporyTest )
@@ -836,6 +836,6 @@ TEST( SQLiteDeleteTest, TemporyTest )
 		DeleteStatement("person", "thedb")
 			.indexBy( "firstname_idx" )
 			.setCondition( Expression( "lastname" ) == Expression( "Doe" ) )
-			.get_statement()
+			.get_sql()
 	);
 }

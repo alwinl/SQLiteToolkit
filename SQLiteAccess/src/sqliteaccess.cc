@@ -71,12 +71,12 @@ public:
 	void set_parameter( const std::string &parameter, double buffer );
 	void set_parameter( const std::string &parameter, int buffer );
 	void set_parameter( const std::string &parameter, const std::string &buffer );
-	void set_parameter( const std::string &parameter, void *buffer, int size );
+	void set_parameter( const std::string &parameter, const void *buffer, int size );
 
 	void unset_parameters();
 
 	SQLiteCompiledStatement::StepResult step();
-	int rewind();
+	void rewind();
 
 	void read( const std::string &column_name, double *buffer );
 	void read( const std::string &column_name, int *buffer );
@@ -119,12 +119,12 @@ SQLiteCompiledStatement::~SQLiteCompiledStatement() = default;
 void SQLiteCompiledStatement::set_parameter( const std::string &parameter, double buffer ) { pimpl->set_parameter( parameter, buffer ); }
 void SQLiteCompiledStatement::set_parameter( const std::string &parameter, int buffer ) { pimpl->set_parameter( parameter, buffer ); }
 void SQLiteCompiledStatement::set_parameter( const std::string &parameter, const std::string& buffer ) { pimpl->set_parameter( parameter, buffer ); }
-void SQLiteCompiledStatement::set_parameter( const std::string &parameter, void *buffer, int size ) { pimpl->set_parameter( parameter, buffer, size ); }
+void SQLiteCompiledStatement::set_parameter( const std::string &parameter, const void *buffer, int size ) { pimpl->set_parameter( parameter, buffer, size ); }
 
 void SQLiteCompiledStatement::unset_parameters() { pimpl->unset_parameters(); };
 
 SQLiteCompiledStatement::StepResult SQLiteCompiledStatement::step() { return pimpl->step(); }
-int SQLiteCompiledStatement::rewind() { return pimpl->rewind(); };
+void SQLiteCompiledStatement::rewind() { pimpl->rewind(); };
 
 void SQLiteCompiledStatement::read( const std::string &column_name, double *buffer ) { pimpl->read( column_name, buffer ); }
 void SQLiteCompiledStatement::read( const std::string &column_name, int *buffer ) { pimpl->read( column_name, buffer ); }
@@ -293,7 +293,7 @@ void SQLiteCompiledStatement::SQLiteCompiledStatementImpl::set_parameter( const 
 		throw SQLiteAccessError( result, sqlite3_errmsg( sqlite3_db_handle(statement.get())) );
 }
 
-void SQLiteCompiledStatement::SQLiteCompiledStatementImpl::set_parameter( const std::string &parameter, void *buffer,
+void SQLiteCompiledStatement::SQLiteCompiledStatementImpl::set_parameter( const std::string &parameter, const void *buffer,
 																		 int size )
 {
 	const int result = sqlite3_bind_blob( statement.get(), parameters.at( parameter ), buffer, size, SQLITE_TRANSIENT );
@@ -349,7 +349,7 @@ SQLiteCompiledStatement::StepResult SQLiteCompiledStatement::SQLiteCompiledState
 			std::this_thread::sleep_for( std::chrono::milliseconds( 5 ) );
 			break;
 
-		default: throw SQLiteAccessError( status, "Unknown status" );
+		default: throw SQLiteAccessError( status, sqlite3_errmsg(handle) );
 		}
 	}
 
@@ -367,9 +367,20 @@ void SQLiteCompiledStatement::SQLiteCompiledStatementImpl::extract_fields()
 		columns.insert( std::pair( sqlite3_column_name( statement.get(), field_idx ), field_idx ) );
 }
 
-int SQLiteCompiledStatement::SQLiteCompiledStatementImpl::rewind()
+void SQLiteCompiledStatement::SQLiteCompiledStatementImpl::rewind()
 {
-	return sqlite3_reset( statement.get() );
+	int result = sqlite3_reset( statement.get() );
+
+	if( result != SQLITE_OK )
+		throw SQLiteAccessError( result, sqlite3_errmsg( sqlite3_db_handle(statement.get())) );
+
+	affected_records = 0;
+	number_of_fields = -1;
+
+	result = sqlite3_clear_bindings( statement.get() );
+
+	if( result != SQLITE_OK )
+		throw SQLiteAccessError( result, sqlite3_errmsg( sqlite3_db_handle(statement.get())) );
 }
 
 // Field value retrieval functions
@@ -429,7 +440,7 @@ unsigned long SQLiteCompiledStatement::SQLiteCompiledStatementImpl::get_insert_i
 	<li>SQLiteCompiledStatement. An instance of this class is produced by calling SQLiteConnection member function "compile"
 	and comprises an executable chunk to do a specific task.</li>
 	<li>SQLiteStatement is a base class. You can use this to create classes that assemble SQL code.
-		Use the output of the SQLiteStatement::get_statement function to feed to the connection
+		Use the output of the SQLiteStatement::get_sql function to feed to the connection
 	</li>
 	</ul>
 
@@ -451,7 +462,7 @@ unsigned long SQLiteCompiledStatement::SQLiteCompiledStatementImpl::get_insert_i
 	<li>Create a database (connection) by instantiating an object of type SQLiteConnection.</li>
 	<li>Either
 		<ul>
-		<li>Create SQLiteStatement derived objects and pass the return value of get_statement()
+		<li>Create SQLiteStatement derived objects and pass the return value of get_sql()
 		to the SQLiteConnection objects compile function, or</li>
 		<li>Feed a std:string containing sql code to the compile function.</li>
 		</ul>

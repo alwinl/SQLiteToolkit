@@ -311,7 +311,7 @@ CreateTableStatement& CreateTableStatement::setOverwrite( int overwrite )
 
 CreateTableStatement& CreateTableStatement::setSelectStatement( SelectStatement& stmt )
 {
-	m_select_stmt = stmt.get_statement();
+	m_select_stmt = stmt.get_sql();
 	return *this;
 }
 
@@ -538,7 +538,7 @@ CreateViewStatement::CreateViewStatement(std::string view_name, SelectStatement&
 		m_view_name += view_name;
 	}
 
-	m_select = " " + select.get_statement();
+	m_select = " " + select.get_sql();
 }
 
 CreateViewStatement& CreateViewStatement::setOverwrite(int overwrite)
@@ -599,7 +599,7 @@ CreateTriggerStatement::~CreateTriggerStatement()
 
 CreateTriggerStatement& CreateTriggerStatement::addStatement(SQLiteStatement& stmt)
 {
-	m_statements.push_back( stmt.get_statement() );
+	m_statements.push_back( stmt.get_sql() );
 	return *this;
 }
 

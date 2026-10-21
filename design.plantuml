@@ -6,17 +6,15 @@ class SQLiteAccessError {
   -message : std::string
 
   +SQLiteAccessError(status_init: int, msg_init: std::string)
-  
+
   +what() : int
   +details() : std::string
 }
 
 ' Abstract base for SQL statements
-abstract class SQLiteStatement {
-    {abstract}+~SQLiteStatement()
-
+abstract class SQLiteStatement
+{
 	+get_statement() : std::string
-	+std::string() <<operator>>
 
 	{abstract} -to_string() : std::string
 }
@@ -30,26 +28,32 @@ class SQLiteStatementString extends SQLiteStatement {
 }
 
 ' Compiled statement wrapper
-class SQLiteCompiledStatement {
-'   enum Result {
-'     END_OF_RECORDS = 0
-'     VALID_RECORD = 1
-'   }
-  +step() : int
-  +reset()
-  +column_int(index: int) : int
-  +column_text(index: int) : std::string
-  +column_double(index: int) : double
-  +column_count() : int
+class SQLiteCompiledStatement
+{
+	class SQLiteCompiledStatementImpl;
+	+ SQLiteCompiledStatement( pimpl_ : std::unique_ptr<SQLiteCompiledStatementImpl> );
+	+ ~SQLiteCompiledStatement();
+
+	+set_parameter( parameter : const std::string &, ... )
+	+void unset_parameters();
+
+	+step() : SQLiteCompiledStatement::StepResult
+	+rewind()
+
+	+read( column_name : const std::string &, ... );
+	+get_insert_id() : unsigned long
+	+get_affected_records() : int;
+	+get_column_names() : std::vector<std::string>
 }
 
 ' Database connection
-class SQLiteConnection {
+class SQLiteConnection
+{
   +SQLiteConnection(url: std::string)
   +~SQLiteConnection()
-  
-  +compile(stmt: SQLiteStatement) : SQLiteCompiledStatement
-  +equal_pimple( SQLiteConnection& rhs ) : bool
+
+  +compile( sql : const std::string &) : SQLiteCompiledStatement
+  +release( stmt : SQLiteCompiledStatement& )
 }
 
 ' Relationships

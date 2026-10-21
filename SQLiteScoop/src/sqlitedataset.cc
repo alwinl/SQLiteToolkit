@@ -46,7 +46,7 @@ bool SQLiteDataSet::create_table( bool overwrite, bool temporary )
 	for( SQLiteResolver * im : resolvers )
 		im->write( create_stmt );
 
-	SQLiteCompiledStatement& compiled = connection.compile( create_stmt.get_statement() );
+	SQLiteCompiledStatement& compiled = connection.compile( create_stmt.get_sql() );
 
 	if( compiled.step() != SQLiteCompiledStatement::StepResult::ACTION_STATEMENT )
 		throw SQLiteAccessError( -1, "Something seriously wrong");
@@ -63,7 +63,7 @@ bool SQLiteDataSet::record_create()
 	for( SQLiteResolver * im : resolvers )
 		im->write( insert_stmt );
 
-	SQLiteCompiledStatement& compiled = connection.compile( insert_stmt.get_statement() );
+	SQLiteCompiledStatement& compiled = connection.compile( insert_stmt.get_sql() );
 
 	if( compiled.step() != SQLiteCompiledStatement::StepResult::ACTION_STATEMENT )
 		throw SQLiteAccessError( -1, "Something seriously wrong");
@@ -78,7 +78,7 @@ int SQLiteDataSet::select_records()
 	for( SQLiteResolver * im : resolvers )
 		im->write( stmt );
 
-	SQLiteCompiledStatement& compiled = connection.compile( stmt.get_statement() );
+	SQLiteCompiledStatement& compiled = connection.compile( stmt.get_sql() );
 
 	while( compiled.step() == SQLiteCompiledStatement::StepResult::VALID_RECORD ) {
 
@@ -105,7 +105,7 @@ int SQLiteDataSet::record_update()
 	for( SQLiteResolver * im : resolvers )
 		im->write( update_stmt );
 
-	SQLiteCompiledStatement& compiled = connection.compile( update_stmt.get_statement() );
+	SQLiteCompiledStatement& compiled = connection.compile( update_stmt.get_sql() );
 
 	if( compiled.step() != SQLiteCompiledStatement::StepResult::ACTION_STATEMENT )
 		throw SQLiteAccessError( -1, "Something seriously wrong");

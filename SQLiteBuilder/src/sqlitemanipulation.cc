@@ -145,7 +145,7 @@ SingleSource::SingleSource( std::string table_name, std::string database_name )
 
 SingleSource::SingleSource( SelectStatement& stmt )
 {
-	m_select_stmt = stmt.get_statement();
+	m_select_stmt = stmt.get_sql();
 }
 
 SingleSource& SingleSource::setAlias( std::string alias_name )

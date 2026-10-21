@@ -32,5 +32,3 @@ include(CPack)
 add_subdirectory(SQLiteAccess)
 add_subdirectory(SQLiteBuilder)
 add_subdirectory(SQLiteScoop)
-
-add_subdirectory(MySQLAccess)
