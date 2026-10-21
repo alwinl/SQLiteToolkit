@@ -33,10 +33,10 @@ public:
 
 protected:
 	/** Protected constructor. Only derived classes are allowed to be instances */
-    SQLiteSchemaSet( SQLiteConnection a_conn, std::string a_table_name );
+    SQLiteSchemaSet( SQLiteConnection& a_conn, std::string a_table_name );
 
 private:
-	SQLiteConnection connection;
+	SQLiteConnection& connection;
 	std::string table_name;
 };
 

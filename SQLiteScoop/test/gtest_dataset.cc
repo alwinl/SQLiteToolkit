@@ -27,12 +27,14 @@
 class PersonSet : public SQLiteDataSet
 {
 public:
-	PersonSet( SQLiteConnection a_conn ) : SQLiteDataSet( a_conn, "persons" ),
+	PersonSet( SQLiteConnection& a_conn ) : SQLiteDataSet( a_conn, "persons" ),
 							IM_firstname( "firstname", &firstname),	IM_lastname( "lastname", &lastname ), IM_age( "age", &age )
 	{
 		add_resolver( &IM_firstname );
 		add_resolver( &IM_lastname );
 		add_resolver( &IM_age );
+
+		create_table();
 	};
 
 	virtual ~PersonSet() {};
@@ -74,38 +76,13 @@ private:
 	SQLiteIntResolver IM_age;
 };
 
-class SQLiteDataSetTest : public ::testing::Test
+TEST( UnitSQLiteDataSet, InsertOperation )
 {
-protected:    
-    void setUp()
-    {
-        try {
-            conn = new SQLiteConnection( "test_dataset.db" );
-            PersonSet people( *conn );
-            people.create_table();
-        }
-        catch( SQLiteAccessError& e ) {
-            FAIL() << e.details();
-        }
-        catch( ... ) {
-            FAIL() << "Unknown exception thrown.";
-        }
-    }
+    SQLiteConnection conn(":memory:");
 
-    void tearDown()
-    {
-        delete conn;
-        remove("test_dataset.db");
-    }
+	PersonSet people( conn );
 
-    SQLiteConnection * conn;
-};
-
-TEST_F( SQLiteDataSetTest, InsertOperation )
-{
-	PersonSet people( *conn );
-
-	// lets try to insert a person:
+	// // lets try to insert a person:
 	people.set_person( "\"John\"", "\"Doe\"", 36 );
 
 	EXPECT_EQ( 1, people.record_create() );	// record_create should create one record

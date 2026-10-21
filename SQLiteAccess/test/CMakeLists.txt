@@ -17,17 +17,18 @@
 # MA 02110-1301, USA.
 #
 
-include( GoogleTest )
+find_package(GTest CONFIG REQUIRED)
 
 add_executable(
 	SQLiteAccess_test
 
-	gtest_accesserror.cc
-	gtest_connection.cc
-	gtest_connectionmove.cc
-	gtest_compilation.cc
-	gtest_statement.cc
+	unit_accesserror.cc
+	unit_connection.cc
+	int_compilation.cc
+	int_statement.cc
 )
 
-target_link_libraries( SQLiteAccess_test gtest gtest_main SQLiteAccess )
+target_link_libraries( SQLiteAccess_test PRIVATE SQLiteAccess GTest::gtest_main )
+
+include( GoogleTest )
 gtest_discover_tests( SQLiteAccess_test )

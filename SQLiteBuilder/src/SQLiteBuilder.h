@@ -276,14 +276,14 @@ public:
 
 	InsertStatement& addAssignment( std::string column_name, Expression value );
 	InsertStatement& setConflictResolution( eConflictResolution resolution );
-	InsertStatement& setSelectStatement( SelectStatement stmt );
+	InsertStatement& setSelectStatement( SelectCore stmt );
 
 protected:
 	std::vector<std::string>	m_column_names;
 	std::vector<std::string>	m_column_values;
 	std::string					m_table_name;
 	eConflictResolution			m_resolution;
-	std::string					m_select_stmt;
+	std::string					m_select_core;
 
 	virtual std::string to_string() const;
 };
@@ -563,11 +563,11 @@ typedef DropStatement<DropTrigger> DropTriggerStatement;
  * Creates all variants of transaction statements
  */
 
-struct BeginTrans { std::string get_string() const { return std::string("BEGIN TRANSACTION"); }; };
-struct DeferedTrans { std::string get_string() const { return std::string("BEGIN DEFERED TRANSACTION"); }; };
-struct ImmediateTrans { std::string get_string() const { return std::string("BEGIN IMMEDIATE TRANSACTION"); }; };
-struct ExclusiveTrans { std::string get_string() const { return std::string("BEGIN EXCLUSIVE TRANSACTION"); }; };
-struct CommitTrans { std::string get_string() const { return std::string("COMMIT TRANSACTION"); }; };
+struct BeginTrans { std::string get_string() const { return std::string("BEGIN TRANSACTION;"); }; };
+struct DeferedTrans { std::string get_string() const { return std::string("BEGIN DEFERED TRANSACTION;"); }; };
+struct ImmediateTrans { std::string get_string() const { return std::string("BEGIN IMMEDIATE TRANSACTION;"); }; };
+struct ExclusiveTrans { std::string get_string() const { return std::string("BEGIN EXCLUSIVE TRANSACTION;"); }; };
+struct CommitTrans { std::string get_string() const { return std::string("COMMIT TRANSACTION;"); }; };
 
 struct SetSavepointTrans
 {
@@ -578,7 +578,7 @@ struct SetSavepointTrans
 		if( m_savepoint_name.empty() )
 			throw StatementError( "No Savepoint name defined");
 
-		return std::string( "SAVEPOINT " ) + m_savepoint_name;
+		return std::string( "SAVEPOINT " ) + m_savepoint_name + ';';
 	};
 
 	std::string m_savepoint_name;
@@ -593,7 +593,7 @@ struct UnsetSavepointTrans
 		if( m_savepoint_name.empty() )
 			throw StatementError( "No Savepoint name defined");
 
-		return std::string( "RELEASE " ) + m_savepoint_name;
+		return std::string( "RELEASE " ) + m_savepoint_name + ';';
 	};
 
 	std::string m_savepoint_name;
@@ -608,6 +608,8 @@ struct RollbackTrans
 		std::string statement("ROLLBACK TRANSACTION");
 		if( !m_savepoint_name.empty() )
 			statement +=  std::string(" TO ") + m_savepoint_name;
+
+		statement += ';';
 
 		return statement;
 	};

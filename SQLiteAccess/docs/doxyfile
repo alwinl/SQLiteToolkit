@@ -91,19 +91,13 @@ WARN_IF_UNDOCUMENTED   = NO
 WARN_IF_DOC_ERROR      = YES
 WARN_NO_PARAMDOC       = YES
 WARN_FORMAT            = "$file:$line: $text"
-WARN_LOGFILE            = "/home/alwin/Documents/Programming/database/SQLite Toolkit/SQLiteAccess/doxygen/doxygen.log"
+WARN_LOGFILE            = "doxygen.log"
 #---------------------------------------------------------------------------
 # configuration options related to the input files
 #---------------------------------------------------------------------------
-INPUT                  = \
-	"../sqliteaccess.h" \
-	"../sqliteaccess.cpp" \
-	"../test_main.cpp" \
-	"../test_sqliteaccess.cpp" \
-	"../test_sqliteaccess.h" \
-	"../sqliteaccess.cpp"
+INPUT                  = ../README.md ../src/ ./
 INPUT_ENCODING         = UTF-8
-FILE_PATTERNS          =
+FILE_PATTERNS          = *.h *.cc *.md
 RECURSIVE              = NO
 EXCLUDE                =
 EXCLUDE_SYMLINKS       = NO
@@ -117,10 +111,11 @@ INPUT_FILTER           =
 FILTER_PATTERNS        =
 FILTER_SOURCE_FILES    = NO
 FILTER_SOURCE_PATTERNS =
+USE_MDFILE_AS_MAINPAGE = ../README.md
 #---------------------------------------------------------------------------
 # configuration options related to source browsing
 #---------------------------------------------------------------------------
-SOURCE_BROWSER         = NO
+SOURCE_BROWSER         = YES
 INLINE_SOURCES         = NO
 STRIP_CODE_COMMENTS    = YES
 REFERENCED_BY_RELATION = NO

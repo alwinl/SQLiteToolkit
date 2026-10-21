@@ -103,9 +103,9 @@ InsertStatement& InsertStatement::setConflictResolution( eConflictResolution res
 	return *this;
 }
 
-InsertStatement& InsertStatement::setSelectStatement( SelectStatement stmt )
+InsertStatement& InsertStatement::setSelectStatement( SelectCore stmt )
 {
-	m_select_stmt = std::string( stmt );
+	m_select_core = stmt;
 	return *this;
 }
 
@@ -120,10 +120,12 @@ std::string InsertStatement::to_string() const
 			 + " VALUES"
 			 + " ( " + fold_left<std::string>( m_column_values, ", " ) + " )";
 
-	} else if( !m_select_stmt.empty() ) {
-		ret += " " + m_select_stmt;
+	} else if( !m_select_core.empty() ) {
+		ret += " " + m_select_core;
 	} else
 		ret += " DEFAULT VALUES";
+
+	ret += ';';
 
 	return ret;
 }
@@ -143,7 +145,7 @@ SingleSource::SingleSource( std::string table_name, std::string database_name )
 
 SingleSource::SingleSource( SelectStatement& stmt )
 {
-	m_select_stmt = std::string( stmt );
+	m_select_stmt = stmt.get_statement();
 }
 
 SingleSource& SingleSource::setAlias( std::string alias_name )
@@ -300,6 +302,8 @@ std::string SelectStatement::to_string() const
 			result += " OFFSET " + std::to_string(limits.second);
 	}
 
+	result += ';';
+
 	return result;
 }
 
@@ -383,6 +387,8 @@ std::string SimpleSelectStatement::to_string() const
 			result += " OFFSET " + std::to_string(limits.second);
 	}
 
+	result += ';';
+
 	return result;
 }
 
@@ -431,7 +437,7 @@ std::string UpdateStatement::to_string() const
 	if( m_assignments.empty() )
 		return "/* cannot create update statement */";		// throw an exception
 
-	return "UPDATE " + ConflictStrings[m_resolution] + m_table_name + m_index_name + " SET " + fold_left<std::string>(m_assignments, ", " ) + m_condition;
+	return "UPDATE " + ConflictStrings[m_resolution] + m_table_name + m_index_name + " SET " + fold_left<std::string>(m_assignments, ", " ) + m_condition + ';';
 }
 
 /* class DeleteStatement */
@@ -461,6 +467,6 @@ DeleteStatement& DeleteStatement::setCondition( Expression condition )
 
 std::string DeleteStatement::to_string() const
 {
-	return "DELETE FROM " + m_table_name + m_index_name + m_condition;
+	return "DELETE FROM " + m_table_name + m_index_name + m_condition + ';';
 }
 

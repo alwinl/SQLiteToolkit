@@ -22,13 +22,12 @@ find_package(SQLite3 REQUIRED)
 add_library(
 	SQLiteAccess
 
-	sqliteaccesserror.cc
 	sqliteaccess.h
-	sqliteconnection.cc
-	sqlitestatement.cc
+	sqliteaccess.cc
 )
 
-target_include_directories(SQLiteAccess PRIVATE ${SQLite3_INCLUDE_DIRS})
+target_compile_features( SQLiteAccess PUBLIC cxx_std_20 )
 
-target_include_directories(SQLiteAccess INTERFACE ./)
-target_link_libraries(SQLiteAccess INTERFACE ${SQLite3_LIBRARIES} )
+target_include_directories( SQLiteAccess PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}> )
+
+target_link_libraries( SQLiteAccess PUBLIC SQLite3::SQLite3 )

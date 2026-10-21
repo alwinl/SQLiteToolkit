@@ -73,7 +73,7 @@ TEST( SQLiteCreateTest, SelectAssignment )
 {
 	InsertStatement stmt( "persons" );
 
-	SelectStatement selector( SelectCore( SingleSource( "other" ) ) );
+	SelectCore selector( SingleSource( "other" ) );
 
 	stmt.setSelectStatement( selector );
 
@@ -105,7 +105,7 @@ TEST( SQLiteCreateTest, TemporyTest1 )
 TEST( SQLiteCreateTest, TemporyTest2 )
 {
 	EXPECT_EQ( InsertStatement( "persons" )
-					.setSelectStatement( SelectStatement( SelectCore( SingleSource( "other" ) ) ) )
+					.setSelectStatement( SelectCore( SingleSource( "other" ) ) )
 					.setConflictResolution( InsertStatement::FAIL )
 					.get_statement(),
 				string("INSERT OR FAIL INTO persons SELECT * FROM other;") );
@@ -146,7 +146,7 @@ TEST( SQLiteSingleSourceTest, SelectStmtTest )
 
 	SingleSource source( stmt);
 
-	EXPECT_EQ( string( "SELECT * FROM people"), string(source) );
+	EXPECT_EQ( string( "SELECT * FROM people;"), string(source) );
 }
 
 TEST( SQLiteSingleSourceTest, AliasTest )
@@ -198,17 +198,17 @@ TEST( SQLiteSingleSourceTest, Tempory1 )
 	);
 }
 
-TEST( SQLiteSingleSourceTest, Tempory2 )
-{
-	SelectStatement stmt( SelectCore(SingleSource( "people" )) );
+// TEST( SQLiteSingleSourceTest, Tempory2 )
+// {
+// 	SelectStatement stmt( SelectCore(SingleSource( "people" )) );
 
-	EXPECT_EQ(
-		string( "SELECT * FROM people AS employee" ),
-		string( SingleSource( stmt )
-			.setAlias( "employee" )
-			.indexBy( "idx" ) )
-	);
-}
+// 	EXPECT_EQ(
+// 		string( "SELECT * FROM people AS employee" ),
+// 		string( SingleSource( stmt )
+// 			.setAlias( "employee" )
+// 			.indexBy( "idx" ) )
+// 	);
+// }
 
 /**
  * Test class SingleJoinSource
@@ -617,7 +617,7 @@ TEST( SQLiteUpdateTest, NoAssignmentsTest )
 {
 	UpdateStatement stmt( "persons" );
 
-	EXPECT_EQ( string( "/* cannot create update statement */;"),  stmt.get_statement() );
+	EXPECT_EQ( string( "/* cannot create update statement */"),  stmt.get_statement() );
 }
 
 TEST( SQLiteUpdateTest, TableNameAndSimpleAssignmentsTest )

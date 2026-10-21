@@ -34,10 +34,10 @@ public:
     virtual ~SQLiteDataSet() {};
 
     // Schema CRUD
-    int create_table( bool overwrite = true, bool tempory = false );
+    bool create_table( bool overwrite = true, bool tempory = false );
 
     // CRUD operations
-    int record_create();
+    bool record_create();
 	int select_records();
     int record_update();
     int record_delete();

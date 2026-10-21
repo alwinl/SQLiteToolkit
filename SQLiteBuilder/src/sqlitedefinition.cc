@@ -521,7 +521,7 @@ std::string CreateIndexStatement::to_string() const
         throw StatementError( "create index statement invalid without index name or columns" );
 
 	return string("create") + m_unique + " index" + m_overwrite + m_index_name + " on" + m_table_name
-			+ "( " + fold_left<std::string>( m_indexed_columns, ", " ) + " )";
+			+ "( " + fold_left<std::string>( m_indexed_columns, ", " ) + " );";
 }
 
 /** Create views in a database
@@ -538,7 +538,7 @@ CreateViewStatement::CreateViewStatement(std::string view_name, SelectStatement&
 		m_view_name += view_name;
 	}
 
-	m_select = " " + std::string( select );
+	m_select = " " + select.get_statement();
 }
 
 CreateViewStatement& CreateViewStatement::setOverwrite(int overwrite)
@@ -561,7 +561,7 @@ std::string CreateViewStatement::to_string() const
 	if( m_view_name.empty() || m_select.empty() )
 		return "/* cannot make a create view statement */";		// should throw an exception
 
-	return "create" + m_tempory + " view" + m_overwrite + m_view_name + " as" + m_select;
+	return "create" + m_tempory + " view" + m_overwrite + m_view_name + " as" + m_select + ';';
 }
 
 /** Create triggers in a database
@@ -599,7 +599,7 @@ CreateTriggerStatement::~CreateTriggerStatement()
 
 CreateTriggerStatement& CreateTriggerStatement::addStatement(SQLiteStatement& stmt)
 {
-	m_statements.push_back( std::string( stmt ) );
+	m_statements.push_back( stmt.get_statement() );
 	return *this;
 }
 
@@ -678,7 +678,7 @@ DropStatement<DropTraits>::DropStatement( std::string object_name, bool only_exi
 template <typename DropTraits>
 std::string DropStatement<DropTraits>::to_string() const
 {
-	return string("DROP ") + DropTraits::get_type() + (m_only_existing ? "IF EXISTS " : "") + m_object_name;
+	return string("DROP ") + DropTraits::get_type() + (m_only_existing ? "IF EXISTS " : "") + m_object_name + ';';
 }
 
 /* explicit instantiations */

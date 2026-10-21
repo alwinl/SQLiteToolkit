@@ -37,7 +37,7 @@ void SQLiteDataSet::add_resolver( SQLiteResolver * resolver )
 	resolvers.push_back( resolver );
 }
 
-int SQLiteDataSet::create_table( bool overwrite, bool temporary )
+bool SQLiteDataSet::create_table( bool overwrite, bool temporary )
 {
 	CreateTableStatement create_stmt( table_name );
 
@@ -46,31 +46,29 @@ int SQLiteDataSet::create_table( bool overwrite, bool temporary )
 	for( SQLiteResolver * im : resolvers )
 		im->write( create_stmt );
 
-	SQLiteCompiledStatement * compiled = connection.compile( create_stmt );
+	SQLiteCompiledStatement& compiled = connection.compile( create_stmt.get_statement() );
 
-	int result = compiled->step();
+	if( compiled.step() != SQLiteCompiledStatement::StepResult::ACTION_STATEMENT )
+		throw SQLiteAccessError( -1, "Something seriously wrong");
 
-	delete compiled;
-
-	return result;
+	return (compiled.get_affected_records() == 1);
 }
 
 
 
-int SQLiteDataSet::record_create()
+bool SQLiteDataSet::record_create()
 {
 	InsertStatement insert_stmt( table_name );
 
 	for( SQLiteResolver * im : resolvers )
 		im->write( insert_stmt );
 
-	SQLiteCompiledStatement * compiled = connection.compile( insert_stmt );
+	SQLiteCompiledStatement& compiled = connection.compile( insert_stmt.get_statement() );
 
-	int result = compiled->step();
+	if( compiled.step() != SQLiteCompiledStatement::StepResult::ACTION_STATEMENT )
+		throw SQLiteAccessError( -1, "Something seriously wrong");
 
-	delete compiled;
-
-	return result;
+	return (compiled.get_affected_records() == 1);
 }
 
 int SQLiteDataSet::select_records()
@@ -80,12 +78,12 @@ int SQLiteDataSet::select_records()
 	for( SQLiteResolver * im : resolvers )
 		im->write( stmt );
 
-	SQLiteCompiledStatement * compiled = connection.compile( stmt );
+	SQLiteCompiledStatement& compiled = connection.compile( stmt.get_statement() );
 
-	while( compiled->step() ) {
+	while( compiled.step() == SQLiteCompiledStatement::StepResult::VALID_RECORD ) {
 
 		for( SQLiteResolver * im : resolvers )
-			im->read( compiled );
+			im->read( &compiled );
 
 		process_record();
 	}
@@ -107,13 +105,12 @@ int SQLiteDataSet::record_update()
 	for( SQLiteResolver * im : resolvers )
 		im->write( update_stmt );
 
-	SQLiteCompiledStatement * compiled = connection.compile( update_stmt );
+	SQLiteCompiledStatement& compiled = connection.compile( update_stmt.get_statement() );
 
-	int result = compiled->step();
+	if( compiled.step() != SQLiteCompiledStatement::StepResult::ACTION_STATEMENT )
+		throw SQLiteAccessError( -1, "Something seriously wrong");
 
-	delete compiled;
-
-	return result;
+	return compiled.get_affected_records();
 }
 
 int SQLiteDataSet::record_delete()
@@ -123,4 +120,3 @@ int SQLiteDataSet::record_delete()
 	*/
 	return 0;
 }
-

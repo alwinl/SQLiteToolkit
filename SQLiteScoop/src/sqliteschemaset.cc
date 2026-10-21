@@ -21,7 +21,7 @@
 
 #include "sqliteschemaset.h"
 
-SQLiteSchemaSet::SQLiteSchemaSet( SQLiteConnection a_conn, std::string a_table_name ) : connection( a_conn ), table_name( a_table_name)
+SQLiteSchemaSet::SQLiteSchemaSet( SQLiteConnection& a_conn, std::string a_table_name ) : connection( a_conn ), table_name( a_table_name)
 {
     //ctor
 }
