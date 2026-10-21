@@ -42,40 +42,13 @@
 using namespace std;
 
 /**
-	foreign-key-clause ::= REFERENCES foreign-table-name [ ( column-name [, column-name]* )
-							[ {
-								ON { DELETE | UPDATE } { SET { NULL | DEFAULT } | CASCADE | RESTRICT | NO ACTION } |
-								[NOT] DEFERRABLE [ INITIALLY { DEFERRED | IMMEDIATE }
-							} ]
 
-	conflict-clause ::= ON CONFLICT { ROLLBACK, ABORT, FAIL, IGNORE, REPLACE }
-
-	column-constraint ::= [CONSTRAINT name]
-						   {
-								PRIMARY KEY [ASC | DESC ] conflict-clause [AUTOINCREMENT] |
-								NOT NULL conflict-clause                                  |
-								UNIQUE conflict-clause                                    |
-								CHECK ( expr )                                            |
-								DEFAULT { signed-number | literal-value | ( expr )        |
-								foreign-key-clause
-						   }
-
-
-	column-def := column-name [type-name [ (number) | (number , number) ] ] [column-constraint]*
-
-	table-constraint ::= [ CONSTRAINT name ]
-						   {
-								PRIMARY KEY ( indexed-column [, indexed-column]* ) [ conflict-clause ] |
-								UNIQUE ( indexed-column [, indexed-column]* ) [ conflict-clause ]      |
-								CHECK ( expr )                                                     |
-								FOREIGN KEY ( column-name [, column-name]* ) foreign-key-clause
-						   }
+	data-definition-statement ::= create-table-statement | create-index-statement | create-view-statement |
+									create-trigger-statement | drop-statement
 
  	create-table-statement ::= CREATE [TEMP | TEMPORARY] TABLE [IF NOT EXISTS] [database-name .] table-name
 									( column-def [, column-def]* [, table-constraint]* ) [ WITHOUT ROWID ] |
 									AS select-statement
-
- 	indexed-column ::= column-name [ COLLATE collation-name ] [ASC | DESC]
 
 	create-index-statement ::= CREATE [UNIQUE] INDEX [IF NOT EXIST] [database-name .] index-name ON table-name
 									( indexed-column [, indexed-column]* )
@@ -91,8 +64,36 @@ using namespace std;
 
 	drop-statement ::= DROP ( TABLE | INDEX | TRIGGER | VIEW ) [IF EXISTS] [database-name .] object-name
 
-	data-definition-statement ::= create-table-statement | create-index-statement | create-view-statement |
-									create-trigger-statement | drop-statement
+	column-def := column-name [type-name [ (number) | (number , number) ] ] [column-constraint]*
+
+	table-constraint ::= [ CONSTRAINT name ]
+						   {
+								PRIMARY KEY ( indexed-column [, indexed-column]* ) [ conflict-clause ] |
+								UNIQUE ( indexed-column [, indexed-column]* ) [ conflict-clause ]      |
+								CHECK ( expr )                                                     |
+								FOREIGN KEY ( column-name [, column-name]* ) foreign-key-clause
+						   }
+
+	indexed-column ::= column-name [ COLLATE collation-name ] [ASC | DESC]
+
+
+	column-constraint ::= [CONSTRAINT name]
+						   {
+								PRIMARY KEY [ASC | DESC ] conflict-clause [AUTOINCREMENT] |
+								NOT NULL conflict-clause                                  |
+								UNIQUE conflict-clause                                    |
+								CHECK ( expr )                                            |
+								DEFAULT { signed-number | literal-value | ( expr )        |
+								foreign-key-clause
+						   }
+
+	conflict-clause ::= ON CONFLICT { ROLLBACK, ABORT, FAIL, IGNORE, REPLACE }
+
+	foreign-key-clause ::= REFERENCES foreign-table-name [ ( column-name [, column-name]* )
+							[ {
+								ON { DELETE | UPDATE } { SET { NULL | DEFAULT } | CASCADE | RESTRICT | NO ACTION } |
+								[NOT] DEFERRABLE [ INITIALLY { DEFERRED | IMMEDIATE }
+							} ]
 */
 
 /** class ForeignKeyClause */
@@ -121,7 +122,7 @@ std::string ColumnDef::getConstraintName(std::string constraint_name)
 
 ColumnDef& ColumnDef::addCheckConstraint(Expression checkExpr, std::string constraintName)
 {
-	m_constraints.push_back( getConstraintName(constraintName) + "check ( " + std::string( checkExpr ) + " )" );
+	m_constraints.push_back( getConstraintName(constraintName) + "check ( " + checkExpr.to_sql() + " )" );
 	return *this;
 }
 
@@ -139,7 +140,7 @@ ColumnDef& ColumnDef::addDefaultConstraint(double arg, std::string constraintNam
 
 ColumnDef& ColumnDef::addDefaultConstraint(Expression arg, std::string constraintName)
 {
-	m_constraints.push_back( getConstraintName(constraintName) + "default " + std::string( arg ) );
+	m_constraints.push_back( getConstraintName(constraintName) + "default " + arg.to_sql() );
 	return *this;
 }
 
@@ -380,7 +381,7 @@ CreateTableStatement& CreateTableStatement::addCheckConstraint(Expression check_
 	if( check_constraint.is_equal( EXPR_TRUE ) )
 		m_check_constraint = "";
 	else
-		m_check_constraint = std::string( check_constraint );
+		m_check_constraint = check_constraint.to_sql();
 
 	return *this;
 }
@@ -450,6 +451,8 @@ std::string CreateTableStatement::to_string() const
 
 		ret += " )";
 	}
+
+	ret += ';';
 
 	return ret;
 }
@@ -615,7 +618,7 @@ CreateTriggerStatement& CreateTriggerStatement::setCondition(Expression conditio
 	if( condition.is_equal( EXPR_TRUE ) )
 		m_condition = "";
 	else
-		m_condition = " when " + std::string(condition);
+		m_condition = " when " + condition.to_sql();
 
 	return *this;
 }

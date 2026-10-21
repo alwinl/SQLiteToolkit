@@ -34,32 +34,22 @@
 
 using namespace std;
 
-TEST( SQLiteCreateTest, NoTableNameTest )
+TEST( InsertStatements, without_a_table_name_will_throw )
 {
-    try {
-        InsertStatement("");
-		FAIL() << "Exception should have occurred";
-    }
-    catch( StatementError& e ) {
-        EXPECT_EQ( string( "*** Error occurred: insert statement invalid without table name"), e.details() );
-    }
+    EXPECT_THROW( InsertStatement(""), StatementError );
 }
 
-TEST( SQLiteCreateTest, SimpleTableName )
+TEST( InsertStatements, without_values_will_insert_defaults )
 {
-	InsertStatement stmt( "persons" );
-
-	EXPECT_EQ( stmt.get_sql(), string("INSERT INTO persons DEFAULT VALUES;") );
+	EXPECT_EQ( InsertStatement( "persons" ).get_sql(), string("INSERT INTO persons DEFAULT VALUES;") );
 }
 
-TEST( SQLiteCreateTest, TableAndDBName )
+TEST( InsertStatements, will_add_a_database_name )
 {
-	InsertStatement stmt( "persons", "TheDB" );
-
-	EXPECT_EQ( stmt.get_sql(), string("INSERT INTO TheDB.persons DEFAULT VALUES;") );
+	EXPECT_EQ( InsertStatement( "persons", "TheDB" ).get_sql(), string("INSERT INTO TheDB.persons DEFAULT VALUES;") );
 }
 
-TEST( SQLiteCreateTest, SimpleAssignments )
+TEST( InsertStatements, will_decode_assignments_into_values )
 {
 	InsertStatement stmt( "persons" );
 
@@ -69,7 +59,17 @@ TEST( SQLiteCreateTest, SimpleAssignments )
 	EXPECT_EQ( stmt.get_sql(), string("INSERT INTO persons ( firstname, lastname ) VALUES ( 'Joe', 'Blog' );") );
 }
 
-TEST( SQLiteCreateTest, SelectAssignment )
+TEST( InsertStatements, can_assign_named_parameters )
+{
+	InsertStatement stmt( "persons" );
+
+	stmt.addAssignment( "firstname", ":first" );
+	stmt.addAssignment( "lastname", ":second" );
+
+	EXPECT_EQ( stmt.get_sql(), string("INSERT INTO persons ( firstname, lastname ) VALUES ( :first, :second );") );
+}
+
+TEST( InsertStatements, can_be_build_from_select_statement )
 {
 	InsertStatement stmt( "persons" );
 
@@ -80,33 +80,30 @@ TEST( SQLiteCreateTest, SelectAssignment )
 	EXPECT_EQ( stmt.get_sql(), string("INSERT INTO persons SELECT * FROM other;") );
 }
 
-TEST( SQLiteCreateTest, ConflictTest )
+TEST( InsertStatements, can_encode_conflict_resolution_information )
 {
 	InsertStatement stmt( "persons" );
 
 	stmt.addAssignment( "firstname", Expression("'Joe'") );
 	stmt.addAssignment( "lastname", Expression("'Blog'") );
 
-	stmt.setConflictResolution( InsertStatement::REPLACE );
+	stmt.setConflictResolution( eConflictResolution::REPLACE );
 
 	EXPECT_EQ( stmt.get_sql(), string("INSERT OR REPLACE INTO persons ( firstname, lastname ) VALUES ( 'Joe', 'Blog' );") );
 }
 
-TEST( SQLiteCreateTest, TemporyTest1 )
+TEST( InsertStatements, can_be_constructed_using_builder_pattern )
 {
 	EXPECT_EQ( InsertStatement( "persons" )
 					.addAssignment( "firstname", Expression("'Joe'") )
 					.addAssignment( "lastname", "'Blog'" )
-					.setConflictResolution( InsertStatement::FAIL )
+					.setConflictResolution( eConflictResolution::FAIL )
 					.get_sql(),
 				string("INSERT OR FAIL INTO persons ( firstname, lastname ) VALUES ( 'Joe', 'Blog' );") );
-}
 
-TEST( SQLiteCreateTest, TemporyTest2 )
-{
 	EXPECT_EQ( InsertStatement( "persons" )
 					.setSelectStatement( SelectCore( SingleSource( "other" ) ) )
-					.setConflictResolution( InsertStatement::FAIL )
+					.setConflictResolution( eConflictResolution::FAIL )
 					.get_sql(),
 				string("INSERT OR FAIL INTO persons SELECT * FROM other;") );
 }
@@ -386,25 +383,19 @@ TEST( SQLiteSelectCoreTest, AddHavingWithoutOrderingTermClause )
 /**
  * Test class SelectStatement
  */
-TEST( SQLiteRetrieveTest, NoTableNameTest )
+TEST( SelectStatements, without_a_table_name_will_throw )
 {
-    try {
-        SelectStatement( SelectCore(SingleSource( "" )) );
-		FAIL() << "Exception should have occurred";
-    }
-    catch( StatementError& e ) {
-        EXPECT_EQ( string( "*** Error occurred: SingleSource invalid without a source name"), e.details() );
-    }
+    EXPECT_THROW( SelectStatement( SelectCore(SingleSource( "" )) ),  StatementError );
 }
 
-TEST( SQLiteRetrieveTest, SimpleConstructionTest )
+TEST( SelectStatements, SimpleConstructionTest )
 {
 	SelectStatement stmt( SelectCore(SingleSource( "table" )) );
 
 	EXPECT_EQ( string( "SELECT * FROM table;" ), stmt.get_sql() );
 }
 
-TEST( SQLiteRetrieveTest, ExtraSelectCoreTest )
+TEST( SelectStatements, ExtraSelectCoreTest )
 {
 	SelectStatement stmt( SelectCore(SingleSource( "table" )) );
 
@@ -413,7 +404,7 @@ TEST( SQLiteRetrieveTest, ExtraSelectCoreTest )
 	EXPECT_EQ( string( "SELECT * FROM table UNION SELECT * FROM person;" ), stmt.get_sql() );
 }
 
-TEST( SQLiteRetrieveTest, MultipleSelectCoresTest )
+TEST( SelectStatements, MultipleSelectCoresTest )
 {
 	SelectStatement stmt( SelectCore(SingleSource( "table" )) );
 
@@ -425,7 +416,7 @@ TEST( SQLiteRetrieveTest, MultipleSelectCoresTest )
 	EXPECT_EQ( string( "SELECT * FROM table UNION SELECT * FROM person UNION ALL SELECT * FROM person2 INTERSECT SELECT * FROM person3 EXCEPT SELECT * FROM person4;" ), stmt.get_sql() );
 }
 
-TEST( SQLiteRetrieveTest, SingleOrderingTermTest )
+TEST( SelectStatements, SingleOrderingTermTest )
 {
 	SelectStatement stmt( SelectCore( SingleSource("table") ) );
 
@@ -434,7 +425,7 @@ TEST( SQLiteRetrieveTest, SingleOrderingTermTest )
 	EXPECT_EQ( string( "SELECT * FROM table ORDER BY lastname;" ), stmt.get_sql() );
 }
 
-TEST( SQLiteRetrieveTest, MultipleOrderingTermTest )
+TEST( SelectStatements, MultipleOrderingTermTest )
 {
 	SelectStatement stmt( SelectCore( SingleSource("table") ) );
 
@@ -444,7 +435,7 @@ TEST( SQLiteRetrieveTest, MultipleOrderingTermTest )
 	EXPECT_EQ( string( "SELECT * FROM table ORDER BY lastname, age;" ), stmt.get_sql() );
 }
 
-TEST( SQLiteRetrieveTest, AddLimitTest )
+TEST( SelectStatements, AddLimitTest )
 {
 	SelectStatement stmt( SelectCore(SingleSource("table")) );
 
@@ -453,7 +444,7 @@ TEST( SQLiteRetrieveTest, AddLimitTest )
 	EXPECT_EQ( string( "SELECT * FROM table LIMIT 30;" ), stmt.get_sql() );
 }
 
-TEST( SQLiteRetrieveTest, AddLimitAndOffsetTest )
+TEST( SelectStatements, AddLimitAndOffsetTest )
 {
 	SelectStatement stmt( SelectCore(SingleSource("table")) );
 
@@ -462,7 +453,7 @@ TEST( SQLiteRetrieveTest, AddLimitAndOffsetTest )
 	EXPECT_EQ( string( "SELECT * FROM table LIMIT 30 OFFSET 50;" ), stmt.get_sql() );
 }
 
-TEST( SQLiteRetrieveTest, TemporyTest )
+TEST( SelectStatements, TemporyTest )
 {
 	EXPECT_EQ( string( "SELECT * FROM table UNION SELECT * FROM person ORDER BY lastname, age LIMIT 30 OFFSET 50;" ),
 						SelectStatement( SelectCore(SingleSource("table")) )
@@ -602,35 +593,17 @@ TEST( SQLiteSimpleSelectTest, TemporyTest )
  * Test class UpdateStatement
  */
 
-TEST( SQLiteUpdateTest, NoTableNameTest )
+TEST( UpdateStatements, without_a_table_name_will_throw )
 {
-    try {
-        UpdateStatement("");
-		FAIL() << "Exception should have occurred";
-    }
-    catch( StatementError& e ) {
-        EXPECT_EQ( string( "*** Error occurred: update statement invalid without table name"), e.details() );
-    }
+    EXPECT_THROW( UpdateStatement(""), StatementError );
 }
 
-TEST( SQLiteUpdateTest, NoAssignmentsTest )
+TEST( UpdateStatements, without_assignments_will_throw )
 {
-	UpdateStatement stmt( "persons" );
-
-	EXPECT_EQ( string( "/* cannot create update statement */"),  stmt.get_sql() );
+	EXPECT_THROW( UpdateStatement( "persons" ).get_sql(), StatementError );
 }
 
-TEST( SQLiteUpdateTest, TableNameAndSimpleAssignmentsTest )
-{
-	UpdateStatement stmt( "persons" );
-
-	stmt.addAssignment( "firstname", Expression("'Joe'") );
-	stmt.addAssignment( "lastname", Expression("'Blog'") );
-
-	EXPECT_EQ( string( "UPDATE persons SET firstname = 'Joe', lastname = 'Blog';"), stmt.get_sql() );
-}
-
-TEST( SQLiteUpdateTest, TableNameAndStringAssignmentsTest )
+TEST( UpdateStatements, can_be_build_from_string_assignments )
 {
 	UpdateStatement stmt( "persons" );
 
@@ -640,7 +613,17 @@ TEST( SQLiteUpdateTest, TableNameAndStringAssignmentsTest )
 	EXPECT_EQ( string( "UPDATE persons SET firstname = 'Joe', lastname = 'Blog';" ), stmt.get_sql() );
 }
 
-TEST( SQLiteUpdateTest, TableNameWithDBNameTest )
+TEST( UpdateStatements, cna_be_build_from_expression_assignements )
+{
+	UpdateStatement stmt( "persons" );
+
+	stmt.addAssignment( "firstname", Expression("'Joe'") );
+	stmt.addAssignment( "lastname", Expression("'Blog'") );
+
+	EXPECT_EQ( string( "UPDATE persons SET firstname = 'Joe', lastname = 'Blog';"), stmt.get_sql() );
+}
+
+TEST( UpdateStatements, can_prepend_a_db_name_to_a_table )
 {
     UpdateStatement stmt( "persons", "thedb" );
 
@@ -650,7 +633,7 @@ TEST( SQLiteUpdateTest, TableNameWithDBNameTest )
 	EXPECT_EQ( string( "UPDATE thedb.persons SET firstname = 'Joe', lastname = 'Blog';" ), stmt.get_sql() );
 }
 
-TEST( SQLiteUpdateTest, IndexTest )
+TEST( UpdateStatements, can_add_an_index_by_clause )
 {
 	UpdateStatement stmt( "persons" );
 
@@ -662,19 +645,20 @@ TEST( SQLiteUpdateTest, IndexTest )
 	EXPECT_EQ( string( "UPDATE persons INDEXED BY firstname_idx SET firstname = 'Joe', lastname = 'Blog';" ), stmt.get_sql() );
 }
 
-TEST( SQLiteUpdateTest, ChangeIndexTest )
+TEST( UpdateStatements, can_change_an_index_by_clause )
 {
 	UpdateStatement stmt( "persons" );
 
 	stmt.addAssignment( "firstname", Expression("'Joe'") );
 	stmt.addAssignment( "lastname", Expression("'Blog'") );
 
+	stmt.indexBy( "firstname_idx" );
 	stmt.indexBy( "lastname_idx" );
 
 	EXPECT_EQ( string( "UPDATE persons INDEXED BY lastname_idx SET firstname = 'Joe', lastname = 'Blog';" ), stmt.get_sql() );
 }
 
-TEST( SQLiteUpdateTest, ResetIndexTest )
+TEST( UpdateStatements, can_have_the_index_by_clause_reset )
 {
 	UpdateStatement stmt( "persons" );
 
@@ -688,7 +672,7 @@ TEST( SQLiteUpdateTest, ResetIndexTest )
 	EXPECT_EQ( string( "UPDATE persons SET firstname = 'Joe', lastname = 'Blog';" ), stmt.get_sql() );
 }
 
-TEST( SQLiteUpdateTest, ConditionTest )
+TEST( UpdateStatements, can_add_a_where_clause )
 {
 	UpdateStatement stmt( "persons" );
 
@@ -702,7 +686,7 @@ TEST( SQLiteUpdateTest, ConditionTest )
 	EXPECT_EQ( string( "UPDATE persons SET firstname = 'Joe', lastname = 'Blog' WHERE (firstname) == (Jane);" ), stmt.get_sql() );
 }
 
-TEST( SQLiteUpdateTest, ResetConditionTest )
+TEST( UpdateStatements, can_have_the_where_clause_reset )
 {
 	UpdateStatement stmt( "persons" );
 
@@ -718,26 +702,26 @@ TEST( SQLiteUpdateTest, ResetConditionTest )
 	EXPECT_EQ( string( "UPDATE persons SET firstname = 'Joe', lastname = 'Blog';" ), stmt.get_sql() );
 }
 
-TEST( SQLiteUpdateTest, ConflictTest )
+TEST( UpdateStatements, can_add_a_conflict_clause )
 {
 	UpdateStatement stmt( "persons" );
 
 	stmt.addAssignment( "firstname", Expression("'Joe'") );
 	stmt.addAssignment( "lastname", Expression("'Blog'") );
 
-	stmt.setConflictResolution( UpdateStatement::ROLLBACK );
+	stmt.setConflictResolution( eConflictResolution::ROLLBACK );
 
 	EXPECT_EQ( string( "UPDATE OR ROLLBACK persons SET firstname = 'Joe', lastname = 'Blog';" ), stmt.get_sql() );
 }
 
-TEST( SQLiteUpdateTest, TemporyTest )
+TEST( UpdateStatements, can_be_constructed_using_builder_pattern )
 {
 	EXPECT_EQ(
 		string( "UPDATE OR IGNORE persons INDEXED BY index_1 SET firstname = 'Joe', lastname = 'Blog' WHERE lastname == 'noone';" ),
 		UpdateStatement( "persons" )
 			.addAssignment( "firstname", Expression("'Joe'") )
 			.addAssignment( "lastname", "'Blog'" )
-			.setConflictResolution( UpdateStatement::IGNORE )
+			.setConflictResolution( eConflictResolution::IGNORE )
 			.indexBy( "index_1" )
 			.setCondition( Expression("lastname == 'noone'") )
 			.get_sql()
@@ -746,32 +730,22 @@ TEST( SQLiteUpdateTest, TemporyTest )
 
 
 
-TEST( SQLiteDeleteTest, NoTableNameTest )
+TEST( DeleteStatements, without_a_table_name_will_throw )
 {
-    try {
-        DeleteStatement("");
-		FAIL() << "Exception should have occurred";
-    }
-    catch( StatementError& e ) {
-        EXPECT_EQ( string( "*** Error occurred: delete statement invalid without table name"), e.details() );
-    }
+    EXPECT_THROW( DeleteStatement(""), StatementError );
 }
 
-TEST( SQLiteDeleteTest, SimpleTest )
+TEST( DeleteStatements, with_a_table_name_generate_a_statement )
 {
-	DeleteStatement stmt("person");
-
-	EXPECT_EQ( string( "DELETE FROM person;" ), stmt.get_sql() );
+	EXPECT_EQ( string( "DELETE FROM person;" ), DeleteStatement("person").get_sql() );
 }
 
-TEST( SQLiteDeleteTest, SimpleWithDBNameTest )
+TEST( DeleteStatements, can_prepend_a_db_name_to_a_table )
 {
-	DeleteStatement stmt("person", "thedb");
-
-	EXPECT_EQ( string( "DELETE FROM thedb.person;" ), stmt.get_sql() );
+	EXPECT_EQ( string( "DELETE FROM thedb.person;" ), DeleteStatement("person", "thedb").get_sql() );
 }
 
-TEST( SQLiteDeleteTest, IndexTest )
+TEST( DeleteStatements, can_generate_an_index_by_clause )
 {
 	DeleteStatement stmt("person");
 
@@ -780,7 +754,7 @@ TEST( SQLiteDeleteTest, IndexTest )
 	EXPECT_EQ( string("DELETE FROM person INDEXED BY firstname_idx;"), stmt.get_sql());
 }
 
-TEST( SQLiteDeleteTest, ChangeIndexTest )
+TEST( DeleteStatements, can_have_the_index_by_clause_changed )
 {
 	DeleteStatement stmt("person");
 
@@ -790,7 +764,7 @@ TEST( SQLiteDeleteTest, ChangeIndexTest )
 	EXPECT_EQ( string("DELETE FROM person INDEXED BY lastname_idx;"), stmt.get_sql());
 }
 
-TEST( SQLiteDeleteTest, ResetIndexTest )
+TEST( DeleteStatements, can_have_the_index_by_clause_removed )
 {
 	DeleteStatement stmt("person");
 
@@ -800,7 +774,7 @@ TEST( SQLiteDeleteTest, ResetIndexTest )
 	EXPECT_EQ( string("DELETE FROM person;"), stmt.get_sql() );
 }
 
-TEST( SQLiteDeleteTest, ConditionTest )
+TEST( DeleteStatements, can_have_a_where_clause )
 {
 	DeleteStatement stmt("person");
 
@@ -809,7 +783,7 @@ TEST( SQLiteDeleteTest, ConditionTest )
 	EXPECT_EQ( string("DELETE FROM person WHERE (lastname) == (Doe);"),  stmt.get_sql() );
 }
 
-TEST( SQLiteDeleteTest, ResetConditionTest )
+TEST( DeleteStatements, will_discard_redundant_expressions )
 {
 	DeleteStatement stmt("person");
 
@@ -819,7 +793,7 @@ TEST( SQLiteDeleteTest, ResetConditionTest )
 	EXPECT_EQ( string("DELETE FROM person;"), stmt.get_sql() );
 }
 
-TEST( SQLiteDeleteTest, EverythingTest )
+TEST( DeleteStatements, can_be_constructed_piece_by_piece )
 {
 	DeleteStatement stmt("person", "thedb");
 
@@ -829,7 +803,7 @@ TEST( SQLiteDeleteTest, EverythingTest )
 	EXPECT_EQ( string("DELETE FROM thedb.person INDEXED BY firstname_idx WHERE (lastname) == (Doe);"), stmt.get_sql() );
 }
 
-TEST( SQLiteDeleteTest, TemporyTest )
+TEST( DeleteStatements, can_be_constructed_using_builder_pattern )
 {
 	EXPECT_EQ(
 		string( "DELETE FROM thedb.person INDEXED BY firstname_idx WHERE (lastname) == (Doe);" ),

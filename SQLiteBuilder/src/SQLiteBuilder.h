@@ -88,17 +88,14 @@ protected:
 class Expression
 {
 public:
-	Expression();
-	Expression(const Expression& rhs);
-	Expression(double double_literal);
-	Expression(int int_literal);
-	Expression(unsigned long int_literal);
-	Expression(unsigned short int_literal);
-	Expression(std::string string_literal);
-	Expression(const char * string_literal);
-	virtual ~Expression();
-
-	bool is_equal(const Expression& rhs) const;
+	Expression(                            ) : m_value( "true" ) {}
+	Expression( const Expression& rhs      ) : m_value( rhs.m_value ) {}
+	Expression( double double_literal      ) : m_value( std::to_string( double_literal ) ) {}
+	Expression( int int_literal            ) : m_value( std::to_string( int_literal ) ) {}
+	Expression( unsigned long int_literal  ) : m_value( std::to_string( int_literal ) ) {}
+	Expression( unsigned short int_literal ) : m_value( std::to_string( int_literal ) ) {}
+	Expression( std::string string_literal ) : m_value( string_literal ) {}
+	Expression( const char * string_literal) : m_value( string_literal ) {}
 
 	// logical operators
 	Expression& operator==(const Expression& rhs);
@@ -114,9 +111,11 @@ public:
 	Expression& operator>=(const Expression& rhs);
 	Expression& operator>(const Expression& rhs);
 
-	operator std::string() const;
+	bool is_equal(const Expression& rhs) const { return m_value == rhs.m_value; }
 
-protected:
+	std::string to_sql() const { return m_value; };
+
+private:
 	std::string	m_value;
 };
 
@@ -263,15 +262,21 @@ private:
 	virtual std::string to_string() const;
 };
 
+enum  eConflictResolution
+{
+	ABORT,
+	ROLLBACK,
+	REPLACE,
+	FAIL,
+	IGNORE
+};
+
 /**
  *  Builds an insert statement
  */
 class InsertStatement : public SQLiteStatement
 {
 public:
-	typedef enum { ABORT, ROLLBACK, REPLACE, FAIL, IGNORE } eConflictResolution;
-	static std::vector<std::string> ConflictStrings;
-
 	InsertStatement( std::string table_name, std::string database_name = "" );
 
 	InsertStatement& addAssignment( std::string column_name, Expression value );
@@ -279,13 +284,13 @@ public:
 	InsertStatement& setSelectStatement( SelectCore stmt );
 
 protected:
-	std::vector<std::string>	m_column_names;
-	std::vector<std::string>	m_column_values;
-	std::string					m_table_name;
-	eConflictResolution			m_resolution;
-	std::string					m_select_core;
+	std::string m_table_name;
+	std::vector<std::string> m_column_names;
+	std::vector<std::string> m_column_values;
+	std::string m_select_core;
+	eConflictResolution m_resolution;
 
-	virtual std::string to_string() const;
+	std::string to_string() const override;
 };
 
 /**
@@ -294,25 +299,21 @@ protected:
 class UpdateStatement : public SQLiteStatement
 {
 public:
-	typedef enum { ABORT, ROLLBACK, REPLACE, FAIL, IGNORE, } eConflictResolution;
-	static std::vector<std::string> ConflictStrings;
-
 	UpdateStatement( std::string table_name, std::string database_name = "" );
 
 	UpdateStatement& addAssignment( std::string column_name, Expression value );
-
 	UpdateStatement& setConflictResolution( eConflictResolution resolution );
 	UpdateStatement& indexBy( std::string index_name );
 	UpdateStatement& setCondition( Expression condition );
 
 protected:
-	std::vector<std::string>	m_assignments;
-	std::string	m_table_name;
-	std::string	m_index_name;
-	std::string	m_condition;
-	eConflictResolution	m_resolution;
+	std::string m_table_name;
+	std::vector<std::string> m_assignments;
+	std::string m_index_name;
+	std::string m_condition;
+	eConflictResolution m_resolution;
 
-	virtual std::string to_string() const;
+	std::string to_string() const override;
 };
 
 /**
@@ -331,7 +332,7 @@ protected:
 	std::string	m_index_name;
 	std::string	m_condition;
 
-	virtual std::string to_string() const;
+	std::string to_string() const override;
 };
 
 /*

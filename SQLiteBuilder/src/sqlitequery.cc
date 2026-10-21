@@ -1,5 +1,5 @@
 /*
- * Copyright 2017 Alwin Leerling <dna.leerling@gmail.com>
+ * Copyright 2026 Alwin Leerling <dna.leerling@gmail.com>
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -15,120 +15,9 @@
  * along with this program; if not, write to the Free Software
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston,
  * MA 02110-1301, USA.
- *
- *
  */
 
-/**
- *  @file sqlitemanipulation.cpp implementation of the CRUD classes
- *
- *
- *	Implements:
- *		InsertStatement	(Create)
- *		SelectStatement	(Read)
- *		UpdateStatement	(Update)
- *		DeleteStatement	(Delete)
- ******************************************************************/
-
-#include "SQLiteBuilder.h"	 // own header
-
-
-/**
-	join-op ::= , | [NATURAL ] [ INNER | CROSS | {[ LEFT] [OUTER]} ] JOIN
-
-	join-constraint ::= [ ON expr | USING ( column-name [, column-name]* ) ]
-
-	single-join-source ::= join-op single-source [join-constraint]
- */
-
-/**
- * ordering-term ::= expr [COLLATE collation-name] [ASC|DESC]
- */
-/**
-	result-column ::= { expr [ [AS] column-alias] | [table-name .] *  }
-*/
-
-/**
-	select-core ::= SELECT [DISTINCT | ALL] result-column [, result-column]*
-							FROM single-source [ single-join-source ]*
-							[WHERE expr]
-							[GROUP BY ordering-term [, ordering-term]* [HAVING expr] ]
- */
-/**
-
-	select-statement ::= select-core [ { UNION [ALL] | INTERSECT | EXCEPT } select-core ]*
-									[ORDER BY ordering-term [, ordering-term]*] [ LIMIT integer [ [, | OFFSET] integer ] ]
-*/
-/**
- *  Builds a delete sql statement
- *
- *	delete-statement ::= DELETE FROM [database-name .] table-name [ NOT INDEXED | INDEXED BY index-name ] [ WHERE expr ]
- */
-
-/**
- *  Creates a sql update statement
- *
- *	update-assignment ::= column-name = expr
- *
- *	update-statement ::= UPDATE [ OR { ROLLBACK | ABORT | REPLACE | FAIL | IGNORE } ] [database-name .] table-name [ NOT INDEXED | INDEXED BY index-name ]
- *							SET	update-assignment [ , update-assignment ]*
- *							[WHERE expr]
- */
-
-/* class InsertStatement */
-
-std::vector<std::string> InsertStatement::ConflictStrings = { "", "OR ROLLBACK ", "OR REPLACE ", "OR FAIL ", "OR IGNORE " };
-
-InsertStatement::InsertStatement( std::string table_name, std::string database_name ) : SQLiteStatement(), m_resolution(ABORT)
-{
-	if( table_name.empty() )
-        throw StatementError( "insert statement invalid without table name" );
-
-	if( !database_name.empty() )
-		m_table_name = database_name + ".";
-
-	m_table_name += table_name;
-}
-
-InsertStatement& InsertStatement::addAssignment( std::string column_name, Expression value )
-{
-	m_column_names.push_back( column_name );
-	m_column_values.push_back( std::string( value ) );
-	return *this;
-}
-
-InsertStatement& InsertStatement::setConflictResolution( eConflictResolution resolution )
-{
-	m_resolution = resolution;
-	return *this;
-}
-
-InsertStatement& InsertStatement::setSelectStatement( SelectCore stmt )
-{
-	m_select_core = stmt;
-	return *this;
-}
-
-std::string InsertStatement::to_string() const
-{
-	std::string ret;
-
-	ret = "INSERT " + ConflictStrings[m_resolution] + "INTO " + m_table_name;
-
-	if( !m_column_names.empty() ) {
-		ret += " ( " + fold_left<std::string>( m_column_names, ", " ) + " )"
-			 + " VALUES"
-			 + " ( " + fold_left<std::string>( m_column_values, ", " ) + " )";
-
-	} else if( !m_select_core.empty() ) {
-		ret += " " + m_select_core;
-	} else
-		ret += " DEFAULT VALUES";
-
-	ret += ';';
-
-	return ret;
-}
+#include "SQLiteBuilder.h"
 
 /* class SelectStatement */
 
@@ -174,7 +63,7 @@ SingleJoinSource::SingleJoinSource( SingleSource& aSource, eJoinOperation operat
 
 SingleJoinSource& SingleJoinSource::AddConstraint( Expression anExpression )
 {
-	expr = ( anExpression.is_equal( EXPR_TRUE) ) ? "" : std::string( anExpression );
+	expr = ( anExpression.is_equal( EXPR_TRUE) ) ? "" : anExpression.to_sql();
 	return *this;
 }
 
@@ -208,7 +97,7 @@ SelectCore& SelectCore::addColumn( std::string aColumn, std::string aTable )
 
 SelectCore& SelectCore::addColumn( Expression anExpression, std::string anAlias )
 {
-	columns.push_back( std::string(anExpression) + ( anAlias.empty() ? "" : (std::string(" AS ") + anAlias) ) );
+	columns.push_back( anExpression.to_sql() + ( anAlias.empty() ? "" : (std::string(" AS ") + anAlias) ) );
 	return *this;
 }
 
@@ -221,7 +110,7 @@ SelectCore& SelectCore::add( SingleJoinSource newJoinSource )
 
 SelectCore& SelectCore::addOrderingTerm( Expression anExpression, bool isAscending, std::string coll_name )
 {
-	order_terms.push_back( std::string(anExpression) + ( coll_name.empty() ? "" : std::string(" COLLATE ") + coll_name ) + (!isAscending ? " DESC" : "" ) );
+	order_terms.push_back( anExpression.to_sql() + ( coll_name.empty() ? "" : std::string(" COLLATE ") + coll_name ) + (!isAscending ? " DESC" : "" ) );
 	return *this;
 }
 
@@ -241,7 +130,7 @@ std::string SelectCore::to_string() const
 {
 	std::string column_string = columns.empty() ? "*" : fold_left<std::string>( columns, ", ");
 	std::string joinsource_string = single_source + fold_left<SingleJoinSource>( joinsources, "" );
-	std::string where_string = where_expr.is_equal( EXPR_TRUE ) ? "" : ( std::string( " WHERE " ) + std::string( where_expr ) );
+	std::string where_string = where_expr.is_equal( EXPR_TRUE ) ? "" : ( std::string( " WHERE " ) + where_expr.to_sql() );
 	std::string group_string;
 
 	if( ! order_terms.empty() ) {
@@ -249,7 +138,7 @@ std::string SelectCore::to_string() const
 		group_string += fold_left<std::string>( order_terms, ", ");
 		if( ! having_expr.is_equal(EXPR_TRUE) ) {
 			group_string += " HAVING ";
-			group_string += std::string( having_expr );
+			group_string += having_expr.to_sql();
 		}
 	}
 
@@ -270,7 +159,7 @@ SelectStatement& SelectStatement::add( SelectCore newCore, eCombineOperation ope
 
 SelectStatement& SelectStatement::addOrderingTerm( Expression anExpression, bool isAscending, std::string coll_name )
 {
-	order_terms.push_back( std::string(anExpression) + ( coll_name.empty() ? "" : std::string(" COLLATE ") + coll_name ) + (!isAscending ? " DESC" : "" ) );
+	order_terms.push_back( anExpression.to_sql() + ( coll_name.empty() ? "" : std::string(" COLLATE ") + coll_name ) + (!isAscending ? " DESC" : "" ) );
 	return *this;
 }
 
@@ -322,7 +211,7 @@ SimpleSelectStatement::SimpleSelectStatement( std::string table_name, std::strin
 
 SimpleSelectStatement& SimpleSelectStatement::addColumn( Expression anExpression, std::string anAlias )
 {
-	columns.push_back( std::string(anExpression) + ( anAlias.empty() ? "" : (std::string(" AS ") + anAlias) ) );
+	columns.push_back( anExpression.to_sql() + ( anAlias.empty() ? "" : (std::string(" AS ") + anAlias) ) );
 	return *this;
 }
 
@@ -334,7 +223,7 @@ SimpleSelectStatement& SimpleSelectStatement::addWhere( Expression filter )
 
 SimpleSelectStatement& SimpleSelectStatement::addGroup( Expression group_expr )
 {
-	group_terms.push_back( group_expr );
+	group_terms.push_back( group_expr.to_sql() );
 	return *this;
 }
 
@@ -347,7 +236,7 @@ SimpleSelectStatement& SimpleSelectStatement::addHaving( Expression filter )
 
 SimpleSelectStatement& SimpleSelectStatement::addOrderingTerm( Expression anExpression, bool isAscending, std::string coll_name )
 {
-	ordering_terms.push_back( std::string(anExpression) + ( coll_name.empty() ? "" : std::string(" COLLATE ") + coll_name ) + (!isAscending ? " DESC" : "" ) );
+	ordering_terms.push_back( anExpression.to_sql() + ( coll_name.empty() ? "" : std::string(" COLLATE ") + coll_name ) + (!isAscending ? " DESC" : "" ) );
 	return *this;
 }
 
@@ -369,13 +258,13 @@ std::string SimpleSelectStatement::to_string() const
 	result += " FROM " + m_table_name;
 
 	if( ! where_expr.is_equal( EXPR_TRUE ) )
-		result += " WHERE " + std::string( where_expr );
+		result += " WHERE " + where_expr.to_sql();
 
 	if( ! group_terms.empty() ) {
 		result += " GROUP BY " + fold_left<std::string>( group_terms, ", ");
 
 		if( ! having_expr.is_equal(EXPR_TRUE) )
-			result += " HAVING " + std::string( having_expr );
+			result += " HAVING " + having_expr.to_sql();
 	}
 
 	if( ! ordering_terms.empty() )
@@ -392,81 +281,4 @@ std::string SimpleSelectStatement::to_string() const
 	return result;
 }
 
-
-/* class UpdateStatement */
-
-std::vector<std::string> UpdateStatement::ConflictStrings = { "", "OR ROLLBACK ", "OR REPLACE ", "OR FAIL ", "OR IGNORE " };
-
-UpdateStatement::UpdateStatement( std::string table_name, std::string database_name ) : SQLiteStatement(), m_resolution(ABORT)
-{
-	if( table_name.empty() )
-        throw StatementError( "update statement invalid without table name" );
-
-	if( !database_name.empty() )
-		m_table_name = database_name + ".";
-
-	m_table_name += table_name;
-}
-
-UpdateStatement& UpdateStatement::addAssignment( std::string column_name, Expression value )
-{
-	m_assignments.push_back( column_name + " = " + std::string(value) );
-	return *this;
-}
-
-UpdateStatement& UpdateStatement::indexBy( std::string index_name )
-{
-	m_index_name = index_name.empty() ? "" : ( " INDEXED BY " + index_name );
-	return *this;
-}
-
-UpdateStatement& UpdateStatement::setCondition( Expression condition )
-{
-	m_condition = condition.is_equal( EXPR_TRUE ) ? "" : (" WHERE " + std::string( condition ));
-	return *this;
-}
-
-UpdateStatement& UpdateStatement::setConflictResolution( eConflictResolution resolution )
-{
-	m_resolution = resolution;
-	return *this;
-}
-
-std::string UpdateStatement::to_string() const
-{
-	if( m_assignments.empty() )
-		return "/* cannot create update statement */";		// throw an exception
-
-	return "UPDATE " + ConflictStrings[m_resolution] + m_table_name + m_index_name + " SET " + fold_left<std::string>(m_assignments, ", " ) + m_condition + ';';
-}
-
-/* class DeleteStatement */
-
-DeleteStatement::DeleteStatement( std::string table_name, std::string database_name ) : SQLiteStatement()
-{
-	if( table_name.empty() )
-        throw StatementError( "delete statement invalid without table name" );
-
-    if( !database_name.empty() )
-        m_table_name = database_name + ".";
-
-    m_table_name += table_name;
-}
-
-DeleteStatement& DeleteStatement::indexBy( std::string index_name )
-{
-	m_index_name = index_name.empty() ? "" : ( " INDEXED BY " + index_name );
-	return *this;
-}
-
-DeleteStatement& DeleteStatement::setCondition( Expression condition )
-{
-	m_condition = condition.is_equal( EXPR_TRUE ) ? "" : ( " WHERE " + std::string( condition ) );
-	return *this;
-}
-
-std::string DeleteStatement::to_string() const
-{
-	return "DELETE FROM " + m_table_name + m_index_name + m_condition + ';';
-}
 

@@ -22,10 +22,11 @@ find_package(SQLite3 REQUIRED)
 add_library(
 	SQLiteBuilder
 
+	sqlitetemplate.cc
 	sqlitedefinition.cc
 	sqliteexpression.cc
-	sqlitemanipulation.cc
-	sqlitetemplate.cc
+	sqliteaction.cc
+	sqlitequery.cc
 )
 
 target_include_directories(SQLiteBuilder PRIVATE ${SQLite3_INCLUDE_DIRS})

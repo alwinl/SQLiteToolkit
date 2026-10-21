@@ -14,7 +14,7 @@ class SQLiteAccessError {
 ' Abstract base for SQL statements
 abstract class SQLiteStatement
 {
-	+get_statement() : std::string
+	+get_sql() : std::string
 
 	{abstract} -to_string() : std::string
 }

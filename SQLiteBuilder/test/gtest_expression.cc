@@ -21,83 +21,83 @@
 
 #include "SQLiteBuilder.h"
 
-TEST( SQLiteExpressionConstructorTests,  DefaultConstruction )
+TEST( Expressions, can_be_default_constructed )
 {
-	EXPECT_EQ( std::string("true"), std::string(Expression()) );
+	EXPECT_EQ( std::string("true"), Expression().to_sql() );
 }
 
-TEST( SQLiteExpressionConstructorTests,  CopyConstruction )
+TEST( Expressions, can_be_copy_constructed )
 {
-	EXPECT_EQ( std::string("CURRENT_TIME"), std::string(Expression(EXPR_TIME)) );	/* copy constructor */
+	EXPECT_EQ( std::string("CURRENT_TIME"), Expression(EXPR_TIME).to_sql() );	/* copy constructor */
 }
 
-TEST( SQLiteExpressionConstructorTests,  DoubleConstruction )
+TEST( Expressions, can_be_initialised_with_a_double )
 {
-	EXPECT_EQ( std::string("1.234000"), std::string(Expression(1.234)) );
+	EXPECT_EQ( std::string("1.234000"), Expression(1.234).to_sql() );
 }
 
-TEST( SQLiteExpressionConstructorTests,  IntegerConstruction )
+TEST( Expressions, can_be_initialised_with_an_integer )
 {
-	EXPECT_EQ( std::string("1234"), std::string(Expression(1234)) );
+	EXPECT_EQ( std::string("1234"), Expression(1234).to_sql() );
 }
 
-TEST( SQLiteExpressionConstructorTests,  stringConstruction )
+TEST( Expressions, can_be_initialised_with_a_string )
 {
-	EXPECT_EQ( std::string("a std::string"), std::string(Expression(std::string("a std::string"))) );
+	EXPECT_EQ( std::string("a std::string"), Expression(std::string("a std::string")).to_sql() );
 }
 
-TEST( SQLiteExpressionConstructorTests,  ULongConstruction )
+TEST( Expressions, can_be_initialised_with_an_unsigned_long )
 {
-	EXPECT_EQ( std::string("1234"), std::string(Expression(1234UL)) );
+	EXPECT_EQ( std::string("1234"), Expression(1234UL).to_sql() );
 }
 
-TEST( SQLiteExpressionConstructorTests,  UShortConstruction )
+TEST( Expressions, can_be_initialised_with_an_unsigned_short )
 {
 	unsigned short ustemp = 255;
-	EXPECT_EQ( std::string("255"), std::string(Expression(ustemp)) );
+	EXPECT_EQ( std::string("255"), Expression(ustemp).to_sql() );
 }
 
 
 
 
 
-TEST( SQLiteExpressionTest, PredefinedObjectsTests )
+TEST( Expressions, predefined_objects_are_encoded_correctly )
 {
-	EXPECT_EQ( std::string("true"), std::string( EXPR_TRUE ) );
-	EXPECT_EQ( std::string("false"), std::string( EXPR_FALSE ) );
-	EXPECT_EQ( std::string("NULL"), std::string( EXPR_NULL ) );
-	EXPECT_EQ( std::string("CURRENT_TIME"), std::string( EXPR_TIME ) );
-	EXPECT_EQ( std::string("CURRENT_DATE"), std::string( EXPR_DATE ) );
-	EXPECT_EQ( std::string("CURRENT_TIMESTAMP"), std::string( EXPR_TIMESTAMP ) );
+	EXPECT_EQ( std::string("true"), EXPR_TRUE.to_sql() );
+	EXPECT_EQ( std::string("false"), EXPR_FALSE.to_sql() );
+	EXPECT_EQ( std::string("NULL"), EXPR_NULL.to_sql() );
+	EXPECT_EQ( std::string("CURRENT_TIME"), EXPR_TIME.to_sql() );
+	EXPECT_EQ( std::string("CURRENT_DATE"), EXPR_DATE.to_sql() );
+	EXPECT_EQ( std::string("CURRENT_TIMESTAMP"), EXPR_TIMESTAMP.to_sql() );
 }
 
-TEST( SQLiteExpressionTest, LogicalOperatorTests )
+TEST( Expressions, can_be_assembled_from_expressions )
 {
-	EXPECT_EQ( std::string("(lastname) == (Doe)" ), std::string( Expression(  Expression("lastname") == Expression("Doe"))) );
-	EXPECT_EQ( std::string("(lastname) != (Doe)" ), std::string( Expression(  Expression("lastname") != Expression("Doe"))) );
-	EXPECT_EQ( std::string("! (lastname)"        ), std::string( Expression( !Expression("lastname")                     )) );
-	EXPECT_EQ( std::string("(lastname) and (Doe)"), std::string( Expression(  Expression("lastname") && Expression("Doe"))) );
-	EXPECT_EQ( std::string("(lastname) or (Doe)" ), std::string( Expression(  Expression("lastname") || Expression("Doe"))) );
+	EXPECT_EQ( std::string("(lastname) == (Doe)" ), Expression(  Expression("lastname") == Expression("Doe")).to_sql() );
+	EXPECT_EQ( std::string("(lastname) != (Doe)" ), Expression(  Expression("lastname") != Expression("Doe")).to_sql() );
+	EXPECT_EQ( std::string("! (lastname)"        ), Expression( !Expression("lastname")                     ).to_sql() );
+	EXPECT_EQ( std::string("(lastname) and (Doe)"), Expression(  Expression("lastname") && Expression("Doe")).to_sql() );
+	EXPECT_EQ( std::string("(lastname) or (Doe)" ), Expression(  Expression("lastname") || Expression("Doe")).to_sql() );
 }
 
-TEST( SQLiteExpressionTest, NumericOperatorTests )
+TEST( Expressions, can_be_chained_with_operators )
 {
-	EXPECT_EQ( std::string("(lastname) < (Doe)" ), std::string( Expression( Expression("lastname") <  Expression("Doe"))) );
-	EXPECT_EQ( std::string("(lastname) <= (Doe)"), std::string( Expression( Expression("lastname") <= Expression("Doe"))) );
-	EXPECT_EQ( std::string("Doe"),                 std::string( Expression( Expression("lastname") =  Expression("Doe"))) );
-	EXPECT_EQ( std::string("(lastname) >= (Doe)"), std::string( Expression( Expression("lastname") >= Expression("Doe"))) );
-	EXPECT_EQ( std::string("(lastname) > (Doe)"),  std::string( Expression( Expression("lastname") >  Expression("Doe"))) );
+	EXPECT_EQ( std::string("(lastname) < (Doe)" ), Expression( Expression("lastname") <  Expression("Doe")).to_sql() );
+	EXPECT_EQ( std::string("(lastname) <= (Doe)"), Expression( Expression("lastname") <= Expression("Doe")).to_sql() );
+	EXPECT_EQ( std::string("Doe"),                 Expression( Expression("lastname") =  Expression("Doe")).to_sql() );
+	EXPECT_EQ( std::string("(lastname) >= (Doe)"), Expression( Expression("lastname") >= Expression("Doe")).to_sql() );
+	EXPECT_EQ( std::string("(lastname) > (Doe)"),  Expression( Expression("lastname") >  Expression("Doe")).to_sql() );
 }
 
-TEST( SQLiteExpressionTest, CombinatorialTest )
+TEST( Expressions, can_be_combined )
 {
 	Expression condition_field( "lastname" );
 	Expression condition_value( "Doe" );
 
-	EXPECT_EQ( std::string("(lastname) == (Doe)"), std::string(Expression( condition_field == condition_value )) );
+	EXPECT_EQ( std::string("(lastname) == (Doe)"), Expression( condition_field == condition_value ).to_sql() );
 
-	EXPECT_EQ( std::string("(firstname) == (Jane)"), std::string(Expression( Expression("firstname") == Expression("Jane") )) );
+	EXPECT_EQ( std::string("(firstname) == (Jane)"), Expression( Expression("firstname") == Expression("Jane") ).to_sql() );
 
-	EXPECT_EQ( std::string( "isMale"), std::string( Expression( Expression("isMale") == EXPR_TRUE )) );
-	EXPECT_EQ( std::string( "! (isMale)"), std::string( Expression( Expression("isMale") == EXPR_FALSE )) );
+	EXPECT_EQ( std::string( "isMale"), Expression( Expression("isMale") == EXPR_TRUE ).to_sql() );
+	EXPECT_EQ( std::string( "! (isMale)"), Expression( Expression("isMale") == EXPR_FALSE ).to_sql() );
 }

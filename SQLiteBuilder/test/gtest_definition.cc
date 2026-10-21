@@ -21,32 +21,39 @@
 
 #include "SQLiteBuilder.h"
 
-TEST( SQLiteBuilderTest, NoTableNameTest )
+TEST( DropStatements, without_a_target_name_will_throw )
 {
-	try {
-		DropTableStatement stmt( "" );
-		stmt.get_sql();
-	}
-	catch( StatementError& e ) {
-		EXPECT_EQ( std::string("*** Error occurred: No drop object name defined"), e.details() );
-        return;
-	}
-
-	FAIL() << "Exception should have been generated";
+	EXPECT_THROW( DropTableStatement stmt( "" ), StatementError );
+	EXPECT_THROW( DropIndexStatement stmt( "" ), StatementError );
+	EXPECT_THROW( DropTriggerStatement stmt( "" ), StatementError );
+	EXPECT_THROW( DropViewStatement stmt( "" ), StatementError );
 }
 
-TEST( SQLiteBuilderTest, SimpleDropTests )
+TEST( DropStatements, make_correct_default_statements )
 {
 	EXPECT_EQ( std::string("DROP TABLE IF EXISTS DropObject;"), DropTableStatement( "DropObject" ).get_sql() );
 	EXPECT_EQ( std::string("DROP INDEX IF EXISTS DropObject;"), DropIndexStatement( "DropObject" ).get_sql() );
 	EXPECT_EQ( std::string("DROP TRIGGER IF EXISTS DropObject;"), DropTriggerStatement( "DropObject" ).get_sql() );
 	EXPECT_EQ( std::string("DROP VIEW IF EXISTS DropObject;"), DropViewStatement( "DropObject" ).get_sql() );
-	EXPECT_EQ( std::string("DROP VIEW IF EXISTS theDB.DropObject;"), DropViewStatement( "DropObject", true, "theDB" ).get_sql() );
-	EXPECT_EQ( std::string("DROP VIEW DropObject;"), DropViewStatement( "DropObject", false ).get_sql() );
-	EXPECT_EQ( std::string("DROP INDEX IF EXISTS DropObject;"), DropIndexStatement( "DropObject", true ).get_sql() );
 }
 
-TEST( SQLiteBuilderTest, TransactionTests )
+TEST( DropStatements, add_db_name_correctly )
+{
+	EXPECT_EQ( std::string("DROP TABLE IF EXISTS TheDB.DropObject;"), DropTableStatement( "DropObject", true, "TheDB" ).get_sql() );
+	EXPECT_EQ( std::string("DROP INDEX IF EXISTS TheDB.DropObject;"), DropIndexStatement( "DropObject", true, "TheDB" ).get_sql() );
+	EXPECT_EQ( std::string("DROP TRIGGER IF EXISTS TheDB.DropObject;"), DropTriggerStatement( "DropObject", true, "TheDB" ).get_sql() );
+	EXPECT_EQ( std::string("DROP VIEW IF EXISTS TheDB.DropObject;"), DropViewStatement( "DropObject", true, "TheDB" ).get_sql() );
+}
+
+TEST( DropStatements, remove_the_exists_qualifier )
+{
+	EXPECT_EQ( std::string("DROP TABLE DropObject;"), DropTableStatement( "DropObject", false ).get_sql() );
+	EXPECT_EQ( std::string("DROP INDEX DropObject;"), DropIndexStatement( "DropObject", false ).get_sql() );
+	EXPECT_EQ( std::string("DROP TRIGGER DropObject;"), DropTriggerStatement( "DropObject", false ).get_sql() );
+	EXPECT_EQ( std::string("DROP VIEW DropObject;"), DropViewStatement( "DropObject", false ).get_sql() );
+}
+
+TEST( TransactionStatements, make_correct_default_statements )
 {
 	EXPECT_EQ( std::string("BEGIN TRANSACTION;"), BeginTransactionStatement().get_sql()  );
 	EXPECT_EQ( std::string("BEGIN DEFERED TRANSACTION;"), DeferedTransactionStatement().get_sql() );
@@ -59,29 +66,17 @@ TEST( SQLiteBuilderTest, TransactionTests )
 	EXPECT_EQ( std::string("SAVEPOINT thispoint;"), SavepointTransactionStatement().set_savepoint_name("thispoint").get_sql() );
 }
 
-TEST( SQLiteBuilderTest, InvalidSavePointConstructionTest )
+TEST( SavepointTransactionStatements, with_no_savepoint_will_throw )
 {
-	try {
-		SavepointTransactionStatement().get_sql();
-		FAIL() << "Exception should have been generated";
-	}
-	catch( StatementError& e ) {
-		EXPECT_EQ( std::string("*** Error occurred: No Savepoint name defined"), e.details() );
-	}
+	EXPECT_THROW( SavepointTransactionStatement().get_sql(), StatementError );
 }
 
-TEST( SQLiteBuilderTest, InvalidSavePointTest )
+TEST( SavepointTransactionStatements, with_a_reset_savepoint_will_throw )
 {
-	try {
-		SavepointTransactionStatement().set_savepoint_name("thispoint").set_savepoint_name("").get_sql();
-		FAIL() << "Exception should have been generated";
-	}
-	catch( StatementError& e ) {
-		EXPECT_EQ( std::string("*** Error occurred: No Savepoint name defined"), e.details() );
-	}
+	EXPECT_THROW( SavepointTransactionStatement().set_savepoint_name("thispoint").set_savepoint_name("").get_sql(), StatementError );
 }
 
-TEST( SQLiteBuilderTest, create_a_simple_column )
+TEST( ColumnDefs, can_create_a_simple_column )
 {
 	ColumnDef simple_column( "simple", "integer" );
 

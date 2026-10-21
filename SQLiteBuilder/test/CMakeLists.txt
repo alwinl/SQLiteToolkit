@@ -20,12 +20,25 @@
 include( GoogleTest )
 
 add_executable(
-	SQLiteBuilder_test
+	CRUDTests
 
-	gtest_definition.cc
-	gtest_expression.cc
 	gtest_manipulation.cc
 )
 
-target_link_libraries( SQLiteBuilder_test gtest gtest_main SQLiteBuilder )
-gtest_discover_tests( SQLiteBuilder_test )
+add_executable(
+	DataDefinitionTests
+
+	gtest_definition.cc
+)
+
+add_executable(
+	ExpressionTests
+
+	gtest_expression.cc
+)
+
+target_link_libraries( CRUDTests gtest gtest_main SQLiteBuilder )
+target_link_libraries( DataDefinitionTests gtest gtest_main SQLiteBuilder )
+target_link_libraries( ExpressionTests gtest gtest_main SQLiteBuilder )
+
+gtest_discover_tests( CRUDTests DataDefinitionTests ExpressionTests )

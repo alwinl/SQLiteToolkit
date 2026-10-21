@@ -40,23 +40,8 @@ Expression EXPR_TIMESTAMP( "CURRENT_TIMESTAMP" );
 
 /** class Expression */
 
-Expression::Expression(                            ) : m_value( "true" ) {}
-Expression::Expression( const Expression& rhs      ) : m_value( rhs.m_value ) {}
-Expression::Expression( double double_literal      ) : m_value( std::to_string( double_literal ) ) {}
-Expression::Expression( int int_literal            ) : m_value( std::to_string( int_literal ) ) {}
-Expression::Expression( unsigned long int_literal  ) : m_value( std::to_string( int_literal ) ) {}
-Expression::Expression( unsigned short int_literal ) : m_value( std::to_string( int_literal ) ) {}
-Expression::Expression( std::string string_literal ) : m_value( string_literal ) {}
-Expression::Expression( const char * string_literal) : m_value( string_literal ) {}
-
-Expression::~Expression() {}
 
 
-bool Expression::is_equal(const Expression& rhs) const
-	{ return m_value == rhs.m_value; }
-
-Expression::operator std::string() const
-	{ return m_value; }
 
 
 // Logical operators
