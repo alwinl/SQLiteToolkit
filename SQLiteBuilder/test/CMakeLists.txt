@@ -34,7 +34,7 @@ add_executable(
 add_executable(
 	ExpressionTests
 
-	gtest_expression.cc
+	unit_expression.cc
 )
 
 target_link_libraries( CRUDTests gtest gtest_main SQLiteBuilder )
