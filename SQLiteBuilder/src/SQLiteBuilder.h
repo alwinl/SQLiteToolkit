@@ -367,7 +367,7 @@ public:
 	ColumnDef& addDefaultConstraint( int arg, std::string constraintName = "" );
 	ColumnDef& addForeignConstraint( ForeignKeyClause& clause, std::string constraintName = "" );
 	ColumnDef& addNotNullConstraint( eConflictResolutionType resolution = NONE, std::string constraintName = "" );
-	ColumnDef& addPrimaryKeyConstraint( int autoIncrement = 0, int descending = 0, eConflictResolutionType resolution = NONE, std::string constraintName = "" );
+	ColumnDef& addPrimKeyConstraint( int autoIncrement = 0, int descending = 0, eConflictResolutionType resolution = NONE, std::string constraintName = "" );
 	ColumnDef& addUniqueConstraint( eConflictResolutionType resolution = NONE, std::string constraintName = "" );
 
 	ColumnDef& addType(std::string rhs);
@@ -436,7 +436,7 @@ protected:
 	std::string	             m_check_constraint;
 	std::string	             m_check_constraint_name;
 
-	virtual std::string to_string() const;
+	std::string to_string() const override;
 };
 
 /**
@@ -446,7 +446,6 @@ class CreateIndexStatement : public SQLiteStatement
 {
 public:
 	CreateIndexStatement( std::string index_name, std::string table_name, std::string database_name = "" );
-	virtual ~CreateIndexStatement() {};
 
 	CreateIndexStatement& setUnique( bool on );
 	CreateIndexStatement& setOverwrite( bool overwrite );
@@ -469,7 +468,6 @@ class CreateViewStatement : public SQLiteStatement
 {
 public:
 	CreateViewStatement( std::string view_name, SelectStatement& select, std::string database_name = "");
-	virtual ~CreateViewStatement() {};
 
 	CreateViewStatement& setOverwrite(int overwrite);
 	CreateViewStatement& setTempory(int tempory);
@@ -480,7 +478,7 @@ protected:
 	std::string	m_overwrite;
 	std::string	m_tempory;
 
-	virtual std::string to_string() const;
+	std::string to_string() const override;
 };
 
 /**
@@ -502,7 +500,6 @@ public:
 	} eWhenTypes;
 
 	CreateTriggerStatement( std::string trigger_name, eTriggerSignals trigger_on, std::string table_name, std::string database_name = "");
-	virtual ~CreateTriggerStatement();
 
 	CreateTriggerStatement& addStatement(SQLiteStatement& stmt);
 	CreateTriggerStatement& addUpdateColumn(std::string column_name);
@@ -513,18 +510,18 @@ public:
 	CreateTriggerStatement& setWhen(eWhenTypes type);
 
 protected:
-	std::vector<std::string>	m_column_names;
-	std::vector<std::string>	m_statements;
+	std::vector<std::string> m_column_names;
+	std::vector<std::string> m_statements;
 
-	std::string	m_trigger_name;
-	std::string	m_table_name;
-	std::string	m_condition;
-	std::string	m_trigger_signal;
-	std::string	m_when;
-	std::string	m_overwrite;
-	std::string	m_tempory;
+	std::string m_trigger_name;
+	std::string m_table_name;
+	std::string m_condition;
+	std::string m_trigger_signal;
+	std::string m_when;
+	std::string m_overwrite;
+	std::string m_tempory;
 
-	virtual std::string to_string() const;
+	std::string to_string() const override;
 };
 
 /**
@@ -548,7 +545,7 @@ public:
 	DropStatement( std::string name, bool only_existing = true, std::string database_name = "");
 
 protected:
-	virtual std::string to_string() const;
+	std::string to_string() const override;
 
 private:
 	std::string	m_object_name;
@@ -629,13 +626,11 @@ class TransactionStatement : public SQLiteStatement, public TransactionTraits
 {
 public:
 	TransactionStatement() : SQLiteStatement(), TransactionTraits( ) { };
-	virtual ~TransactionStatement() {};
 
 	TransactionStatement& set_savepoint_name( std::string name ) { TransactionTraits::set_savepoint_name( name ); return *this; }
 
 protected:
-	virtual std::string to_string() const
-		{ return TransactionTraits::get_string(); }
+	std::string to_string() const override { return TransactionTraits::get_string(); }
 };
 
 /// convenient typedefs

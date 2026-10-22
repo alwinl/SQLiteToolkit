@@ -19,6 +19,8 @@
 
 #include "SQLiteBuilder.h"
 
+#include <numeric>
+
 /* class SelectStatement */
 
 SingleSource::SingleSource( std::string table_name, std::string database_name )
@@ -75,10 +77,13 @@ SingleJoinSource& SingleJoinSource::AddConstraint( std::vector<std::string> colu
 
 std::string SingleJoinSource::to_string() const
 {
+	auto fold = [](std::string collector, std::string item ) { return std::move(collector) + ", " + item; };
+
 	if( !expr.empty() )
 		return JoinOpStrings[join_op] + source.to_string() +  " ON " + expr;
 	else if( !column_names.empty() )
-		return JoinOpStrings[join_op] + source.to_string() + " USING ( " + fold_left<std::string>( column_names, ", " ) + " )";
+		return JoinOpStrings[join_op] + source.to_string() + " USING ( "
+				+ std::accumulate( std::next( column_names.begin() ), column_names.end(), column_names[0], fold ) + " )";
 	else
 		return JoinOpStrings[join_op] + source.to_string();
 }
@@ -128,14 +133,17 @@ SelectCore& SelectCore::addHaving( Expression filter )
 
 std::string SelectCore::to_string() const
 {
-	std::string column_string = columns.empty() ? "*" : fold_left<std::string>( columns, ", ");
+	auto fold = [](std::string collector, std::string item ) { return std::move(collector) + ", " + item; };
+
+	std::string column_string = columns.empty() ? "*" : std::accumulate( std::next( columns.begin() ), columns.end(), columns[0], fold );
+
 	std::string joinsource_string = single_source + fold_left<SingleJoinSource>( joinsources, "" );
 	std::string where_string = where_expr.is_equal( EXPR_TRUE ) ? "" : ( std::string( " WHERE " ) + where_expr.to_sql() );
 	std::string group_string;
 
 	if( ! order_terms.empty() ) {
-		group_string = " GROUP BY ";
-		group_string += fold_left<std::string>( order_terms, ", ");
+		group_string = " GROUP BY " + std::accumulate( std::next( order_terms.begin() ), order_terms.end(), order_terms[0], fold );
+
 		if( ! having_expr.is_equal(EXPR_TRUE) ) {
 			group_string += " HAVING ";
 			group_string += having_expr.to_sql();
@@ -181,8 +189,9 @@ std::string SelectStatement::to_string() const
 	}
 
 	if( ! order_terms.empty() ) {
-		result += " ORDER BY ";
-		result += fold_left<std::string>( order_terms, ", " );
+		auto fold = [](std::string collector, std::string item ) { return std::move(collector) + ", " + item; };
+
+		result += " ORDER BY " + std::accumulate( std::next( order_terms.begin() ), order_terms.end(), order_terms[0], fold );
 	}
 
 	if( limits.first ) {
@@ -250,10 +259,12 @@ std::string SimpleSelectStatement::to_string() const
 {
 	std::string result = std::string( "SELECT " );
 
+	auto fold = [](std::string collector, std::string item ) { return std::move(collector) + ", " + item; };
+
 	if( columns.empty() )
 		result += "*";
 	else
-		result += fold_left<std::string>( columns, ", ");
+		result += std::accumulate( std::next( columns.begin() ), columns.end(), columns[0], fold );
 
 	result += " FROM " + m_table_name;
 
@@ -261,14 +272,14 @@ std::string SimpleSelectStatement::to_string() const
 		result += " WHERE " + where_expr.to_sql();
 
 	if( ! group_terms.empty() ) {
-		result += " GROUP BY " + fold_left<std::string>( group_terms, ", ");
+		result += " GROUP BY " + std::accumulate( std::next( group_terms.begin() ), group_terms.end(), group_terms[0], fold );
 
 		if( ! having_expr.is_equal(EXPR_TRUE) )
 			result += " HAVING " + having_expr.to_sql();
 	}
 
 	if( ! ordering_terms.empty() )
-		result += " ORDER BY " + fold_left<std::string>( ordering_terms, ", ");
+		result += " ORDER BY " + std::accumulate( std::next( ordering_terms.begin() ), ordering_terms.end(), ordering_terms[0], fold );
 
 	if( limits.first ) {
 		result += " LIMIT " + std::to_string(limits.first);

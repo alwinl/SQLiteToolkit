@@ -31,6 +31,8 @@
 
 #include "SQLiteBuilder.h"	 // own header
 
+#include <numeric>
+
 
 /**
 	join-op ::= , | [NATURAL ] [ INNER | CROSS | {[ LEFT] [OUTER]} ] JOIN
@@ -116,12 +118,14 @@ std::string InsertStatement::to_string() const
 {
 	std::string ret;
 
+	auto fold = [](std::string collector, std::string item ) { return std::move(collector) + ", " + item; };
+
 	ret = "INSERT " + ConflictStrings[m_resolution] + "INTO " + m_table_name;
 
 	if( !m_column_names.empty() ) {
-		ret += " ( " + fold_left<std::string>( m_column_names, ", " ) + " )"
+		ret += " ( " + std::accumulate( std::next( m_column_names.begin() ), m_column_names.end(), m_column_names[0], fold ) + " )"
 			 + " VALUES"
-			 + " ( " + fold_left<std::string>( m_column_values, ", " ) + " )";
+			 + " ( " +  std::accumulate( std::next( m_column_values.begin() ), m_column_values.end(), m_column_values[0], fold ) + " )";
 
 	} else if( !m_select_core.empty() ) {
 		ret += " " + m_select_core;
@@ -175,7 +179,11 @@ std::string UpdateStatement::to_string() const
 	if( m_assignments.empty() )
 		throw StatementError( "update statement invalid assignements" );
 
-	return "UPDATE " + ConflictStrings[m_resolution] + m_table_name + m_index_name + " SET " + fold_left<std::string>(m_assignments, ", " ) + m_condition + ';';
+	auto fold = [](std::string collector, std::string item ) { return std::move(collector) + ", " + item; };
+
+	return "UPDATE " + ConflictStrings[m_resolution] + m_table_name + m_index_name + " SET "
+				+ std::accumulate( std::next( m_assignments.begin() ), m_assignments.end(), m_assignments[0], fold )
+				+ m_condition + ';';
 }
 
 /* class DeleteStatement */

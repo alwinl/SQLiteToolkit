@@ -23,8 +23,8 @@ add_library(
 	SQLiteBuilder
 
 	sqlitetemplate.cc
-	sqlitedefinition.cc
 	sqliteexpression.cc
+	sqlitedefinition.cc
 	sqliteaction.cc
 	sqlitequery.cc
 )

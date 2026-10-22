@@ -41,30 +41,28 @@
 
 #include <sstream>
 
-using namespace std;
-
 /* Part 1 */
 
 /**
  * \brief This template emulates LISP's fold-left function
  */
-template<typename T> string fold_left( vector<T> array, string joiner )
+template<typename T> std::string fold_left( std::vector<T> array, std::string joiner )
 {
 	if( array.empty() )
 		return "";
 
-	ostringstream ost;
-	typename vector<T>::iterator iter = array.begin();
+	std::ostringstream ost;
+	auto iter = array.begin();
 
-	ost << string( *iter );
+	ost << std::string( *iter );
 	for( iter++; iter != array.end(); iter++ )
-		ost << joiner << string( *iter );
+		ost << joiner << std::string( *iter );
 
 	return ost.str();
 }
 
 /* Part 2 */
-template string fold_left<string>( vector<string> array, string joiner );
-template string fold_left<SingleJoinSource>( vector<SingleJoinSource> array, string joiner );
-template string fold_left<ColumnDef>( vector<ColumnDef> array, string joiner );
+template std::string fold_left<std::string>( std::vector<std::string> array, std::string joiner );
+template std::string fold_left<SingleJoinSource>( std::vector<SingleJoinSource> array, std::string joiner );
+// template std::string fold_left<ColumnDef>( std::vector<ColumnDef> array, std::string joiner );
 

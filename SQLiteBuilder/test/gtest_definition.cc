@@ -80,6 +80,6 @@ TEST( ColumnDefs, can_create_a_simple_column )
 {
 	ColumnDef simple_column( "simple", "integer" );
 
-	EXPECT_EQ( std::string("simple integer"), std::string(simple_column) );
+	EXPECT_EQ( std::string("simple integer"), simple_column.to_sql() );
 }
 

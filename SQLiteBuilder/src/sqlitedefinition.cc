@@ -100,10 +100,7 @@ using namespace std;
 ForeignKeyClause::ForeignKeyClause()
 {}
 
-ForeignKeyClause::~ForeignKeyClause()
-{}
-
-ForeignKeyClause::operator std::string()
+std::string ForeignKeyClause::to_sql()
 {
 	return "";
 }
@@ -152,7 +149,7 @@ ColumnDef& ColumnDef::addDefaultConstraint(int arg, std::string constraintName)
 
 ColumnDef& ColumnDef::addForeignConstraint(ForeignKeyClause& clause, std::string constraintName)
 {
-	m_constraints.push_back( getConstraintName(constraintName) + string(clause) );
+	m_constraints.push_back( getConstraintName(constraintName) + clause.to_sql() );
 	return *this;
 }
 
@@ -162,7 +159,7 @@ ColumnDef& ColumnDef::addNotNullConstraint(eConflictResolutionType resolution, s
 	return *this;
 }
 
-ColumnDef& ColumnDef::addPrimaryKeyConstraint(int autoIncrement, int descending, eConflictResolutionType resolution, std::string constraintName)
+ColumnDef& ColumnDef::addPrimKeyConstraint(int autoIncrement, int descending, eConflictResolutionType resolution, std::string constraintName)
 {
 	std::string temp( getConstraintName(constraintName) + "primary key" );
 
@@ -213,21 +210,6 @@ ColumnDef& ColumnDef::addType( std::string rhs )
 	return *this;
 }
 
-std::string ColumnDef::getConstraints()
-{
-	if( m_constraints.empty() )
-		return "";
-
-	auto fold = []( std::string init, std::string element ) { return std::move(init) + ", " + element; };
-
-	return std::accumulate( m_constraints.begin(), m_constraints.end(), string(" "), fold );
-}
-
-std::string ColumnDef::getFieldSize()
-{
-	return m_field_size ? "(" + std::to_string(m_field_size) + ")" : "";
-}
-
 std::string ColumnDef::getResolution(eConflictResolutionType resolution)
 {
 	switch( resolution ) {
@@ -241,19 +223,18 @@ std::string ColumnDef::getResolution(eConflictResolutionType resolution)
 	return "";
 }
 
-std::string ColumnDef::getTypeNames()
-{
-	auto fold = []( std::string init, std::string element ) { return std::move(init) + " " + element; };
-
-	return std::accumulate( m_type_names.begin(), m_type_names.end(), string(), fold );
-}
-
-ColumnDef::operator std::string()
+std::string ColumnDef::to_sql() const
 {
 	if( m_name.empty() || m_type_names.empty() )
-		return "/* error invalid column*/";				// should throw an exception
+        throw StatementError( "error invalid column" );
 
-	return m_name + getTypeNames() + getFieldSize() + getConstraints();
+	auto fold = []( std::string init, std::string element ) { return std::move(init) + " " + element; };
+
+	std::string type_sql = std::accumulate( m_type_names.begin(), m_type_names.end(), string(), fold );
+	std::string field_sql = (m_field_size ? "(" + std::to_string(m_field_size) + ")" : "");
+	std::string constraints_sql = (m_constraints.empty() ? "" : std::accumulate( m_constraints.begin(), m_constraints.end(), string(" "), fold ));
+
+	return m_name + type_sql + field_sql + constraints_sql;
 }
 
 
@@ -429,13 +410,18 @@ std::string CreateTableStatement::to_string() const
 	if( m_columns.empty() && m_select_stmt.empty() )
         throw StatementError( "create table statement invalid without columns or a select statement" );
 
-	std::string ret( "create" + m_tempory + " table" + m_overwrite + " " + m_table_name );
+	auto fold = [](std::string collector, ColumnDef item ) { return std::move(collector) + ", " + item.to_sql(); };
 
 	if( m_columns.empty() )
-		ret += " as " + m_select_stmt;
+		ret += " as " + m_select_stmt + ';';
 	else {
 		ret += "( ";
-		ret += fold_left<ColumnDef>( m_columns, ", " );
+		ret += std::accumulate( std::next( m_columns.begin() ), m_columns.end(), m_columns[0].to_sql(),
+			[](std::string collector, ColumnDef item )
+			{
+				return std::move(collector) + ", " + item.to_sql();
+			}
+		);
 
 		if( !m_primarykey_constraints.empty() )
 			ret += ", " + m_primary_key_constraint_name + "primary key (" + fold_left<std::string>( m_primarykey_constraints, ", " ) + ")" + m_primary_key_conflict_clause;
@@ -449,10 +435,8 @@ std::string CreateTableStatement::to_string() const
 		if( !m_check_constraint.empty() )
 			ret += ", " + m_check_constraint_name + "check (" + m_check_constraint + ")";
 
-		ret += " )";
+		ret += " );";
 	}
-
-	ret += ';';
 
 	return ret;
 }
@@ -596,10 +580,6 @@ CreateTriggerStatement::CreateTriggerStatement(std::string trigger_name, eTrigge
 	}
 }
 
-CreateTriggerStatement::~CreateTriggerStatement()
-{
-}
-
 CreateTriggerStatement& CreateTriggerStatement::addStatement(SQLiteStatement& stmt)
 {
 	m_statements.push_back( stmt.get_sql() );
@@ -650,11 +630,13 @@ std::string CreateTriggerStatement::to_string() const
 	if( m_trigger_name.empty() )
 		return "/* Cannot make a create trigger statement*/";		// should throw an exception
 
+	auto fold = [](std::string collector, std::string item ) { return std::move(collector) + ", " + item; };
+
 	return "create" + m_tempory + " trigger" + m_overwrite + m_trigger_name + m_when
 			+ m_trigger_signal
 			+ " on" + m_table_name + m_condition
 			+ "\nbegin\n"
-			+ "\t" + fold_left<std::string>(m_statements, ";\n\t" )
+			+ "\t" + std::accumulate( std::next( m_statements.begin() ), m_statements.end(), m_statements[0], fold )
 			+ ";\nend";
 }
 
