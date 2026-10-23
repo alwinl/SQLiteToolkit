@@ -22,13 +22,14 @@ include( GoogleTest )
 add_executable(
 	CRUDTests
 
-	gtest_manipulation.cc
+	unit_manipulation.cc
 )
 
 add_executable(
 	DataDefinitionTests
 
-	gtest_definition.cc
+	unit_createtable.cc
+	unit_definition.cc
 )
 
 add_executable(
