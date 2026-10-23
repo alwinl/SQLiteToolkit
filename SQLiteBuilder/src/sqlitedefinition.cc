@@ -194,7 +194,7 @@ protected:
 	int m_whole;
 	int m_fraction;
 
-	virtual std::string to_string()
+	virtual std::string to_sql()
 	{
 		return join<std::string, std::vector<std::string>::iterator>( m_names, ", " ) +
 			( m_whole ? (to_string<int>(m_whole) + (m_fraction ? "," + to_string<int>(m_fraction), "" ), "" );
@@ -405,7 +405,7 @@ CreateTableStatement& CreateTableStatement::addCheckConstraintName(std::string c
 	return *this;
 }
 
-std::string CreateTableStatement::to_string() const
+std::string CreateTableStatement::to_sql() const
 {
 	if( m_columns.empty() && m_select_stmt.empty() )
         throw StatementError( "create table statement invalid without columns or a select statement" );
@@ -502,7 +502,7 @@ CreateIndexStatement& CreateIndexStatement::addColumn(std::string column_name, s
 	create-index-statement   ::= CREATE [UNIQUE] INDEX [IF NOT EXIST] [database-name .] index-name ON table-name
 									( indexed-column [, indexed-column]* )
 */
-std::string CreateIndexStatement::to_string() const
+std::string CreateIndexStatement::to_sql() const
 {
 	if( m_index_name.empty() || m_indexed_columns.empty() )
         throw StatementError( "create index statement invalid without index name or columns" );
@@ -543,7 +543,7 @@ CreateViewStatement& CreateViewStatement::setTempory(int tempory)
 /*
 	create-view-statement    ::= CREATE [TEMP | TEMPORARY] VIEW [IF NOT EXISTS] [database-name .] view-name AS select-statement
  */
-std::string CreateViewStatement::to_string() const
+std::string CreateViewStatement::to_sql() const
 {
 	if( m_view_name.empty() || m_select.empty() )
 		return "/* cannot make a create view statement */";		// should throw an exception
@@ -625,7 +625,7 @@ CreateTriggerStatement& CreateTriggerStatement::setWhen(eWhenTypes type)
 	return *this;
 }
 
-std::string CreateTriggerStatement::to_string() const
+std::string CreateTriggerStatement::to_sql() const
 {
 	if( m_trigger_name.empty() )
 		return "/* Cannot make a create trigger statement*/";		// should throw an exception
@@ -661,7 +661,7 @@ DropStatement<DropTraits>::DropStatement( std::string object_name, bool only_exi
 }
 
 template <typename DropTraits>
-std::string DropStatement<DropTraits>::to_string() const
+std::string DropStatement<DropTraits>::to_sql() const
 {
 	return string("DROP ") + DropTraits::get_type() + (m_only_existing ? "IF EXISTS " : "") + m_object_name + ';';
 }

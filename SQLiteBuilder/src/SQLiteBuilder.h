@@ -139,7 +139,7 @@ public:
 	SingleSource& setAlias( std::string alias_name );
 	SingleSource& indexBy( std::string index_name );
 
-	operator std::string() { return to_string(); };
+	operator std::string() { return to_sql(); };
 
 protected:
 	std::string	m_table_name;
@@ -147,7 +147,7 @@ protected:
 	std::string	m_alias_name;
 	std::string	m_select_stmt;
 
-	std::string to_string() const;
+	std::string to_sql() const;
 
 	friend class SingleJoinSource;
 };
@@ -163,7 +163,7 @@ public:
 	SingleJoinSource& AddConstraint( Expression anExpression );
 	SingleJoinSource& AddConstraint( std::vector<std::string> columnNames );
 
-	operator std::string() { return to_string(); };
+	operator std::string() { return to_sql(); };
 
 protected:
 	eJoinOperation				join_op;
@@ -171,7 +171,7 @@ protected:
 	std::string					expr;
 	std::vector<std::string>	column_names;
 
-	std::string to_string() const;
+	std::string to_sql() const;
 };
 
 class SelectCore
@@ -189,7 +189,7 @@ public:
 	SelectCore& addWhere( Expression filter );
 	SelectCore& addHaving( Expression filter );
 
-	operator std::string() const { return to_string(); };
+	operator std::string() const { return to_sql(); };
 
 protected:
 	std::vector<std::string> columns;
@@ -202,7 +202,7 @@ protected:
 
 	Expression where_expr;
 
-	std::string to_string() const;
+	std::string to_sql() const;
 };
 
 /**
@@ -227,7 +227,7 @@ protected:
 	std::vector<std::string> order_terms;
 	std::pair<int,int> limits;
 
-	virtual std::string to_string() const;
+	virtual std::string to_sql() const;
 };
 
 class SimpleSelectStatement : public SQLiteStatement
@@ -259,7 +259,7 @@ private:
 	std::vector<std::string> ordering_terms;
 	std::pair<int,int> limits;
 
-	virtual std::string to_string() const;
+	virtual std::string to_sql() const;
 };
 
 enum  eConflictResolution
@@ -290,7 +290,7 @@ protected:
 	std::string m_select_core;
 	eConflictResolution m_resolution;
 
-	std::string to_string() const override;
+	std::string to_sql() const override;
 };
 
 /**
@@ -313,7 +313,7 @@ protected:
 	std::string m_condition;
 	eConflictResolution m_resolution;
 
-	std::string to_string() const override;
+	std::string to_sql() const override;
 };
 
 /**
@@ -332,7 +332,7 @@ protected:
 	std::string	m_index_name;
 	std::string	m_condition;
 
-	std::string to_string() const override;
+	std::string to_sql() const override;
 };
 
 /*
@@ -372,7 +372,7 @@ public:
 
 	ColumnDef& addType(std::string rhs);
 
-	operator std::string();
+	std::string to_sql() const;
 
 protected:
 	std::vector<std::string>	m_constraints;
@@ -436,7 +436,7 @@ protected:
 	std::string	             m_check_constraint;
 	std::string	             m_check_constraint_name;
 
-	std::string to_string() const override;
+	std::string to_sql() const override;
 };
 
 /**
@@ -458,7 +458,7 @@ protected:
 	std::string	             m_overwrite;
 	std::string	             m_unique;
 
-	virtual std::string to_string() const;
+	virtual std::string to_sql() const;
 };
 
 /**
@@ -478,7 +478,7 @@ protected:
 	std::string	m_overwrite;
 	std::string	m_tempory;
 
-	std::string to_string() const override;
+	std::string to_sql() const override;
 };
 
 /**
@@ -521,7 +521,7 @@ protected:
 	std::string m_overwrite;
 	std::string m_tempory;
 
-	std::string to_string() const override;
+	std::string to_sql() const override;
 };
 
 /**
@@ -545,7 +545,7 @@ public:
 	DropStatement( std::string name, bool only_existing = true, std::string database_name = "");
 
 protected:
-	std::string to_string() const override;
+	std::string to_sql() const override;
 
 private:
 	std::string	m_object_name;
@@ -630,7 +630,7 @@ public:
 	TransactionStatement& set_savepoint_name( std::string name ) { TransactionTraits::set_savepoint_name( name ); return *this; }
 
 protected:
-	std::string to_string() const override { return TransactionTraits::get_string(); }
+	std::string to_sql() const override { return TransactionTraits::get_string(); }
 };
 
 /// convenient typedefs

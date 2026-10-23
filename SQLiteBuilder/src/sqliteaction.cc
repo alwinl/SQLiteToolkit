@@ -114,7 +114,7 @@ InsertStatement& InsertStatement::setSelectStatement( SelectCore stmt )
 	return *this;
 }
 
-std::string InsertStatement::to_string() const
+std::string InsertStatement::to_sql() const
 {
 	std::string ret;
 
@@ -174,7 +174,7 @@ UpdateStatement& UpdateStatement::setConflictResolution( eConflictResolution res
 	return *this;
 }
 
-std::string UpdateStatement::to_string() const
+std::string UpdateStatement::to_sql() const
 {
 	if( m_assignments.empty() )
 		throw StatementError( "update statement invalid assignements" );
@@ -211,7 +211,7 @@ DeleteStatement& DeleteStatement::setCondition( Expression condition )
 	return *this;
 }
 
-std::string DeleteStatement::to_string() const
+std::string DeleteStatement::to_sql() const
 {
 	return "DELETE FROM " + m_table_name + m_index_name + m_condition + ';';
 }

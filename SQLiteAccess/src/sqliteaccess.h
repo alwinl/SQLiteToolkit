@@ -29,7 +29,7 @@
 /** \brief Base class for SQL statement construction
  *
  * <p>Implement sub classes of this to create SQL strings. Reimplement
- * the to_string function and return the SQL string you want to
+ * the to_sql function and return the SQL string you want to
  * send to the database.</p>
  *
  * <p>Feed the result of the get_sql function to the "compile" method
@@ -40,12 +40,12 @@ class SQLiteStatement
 public:
 	virtual ~SQLiteStatement() = default;
 
-	std::string get_sql() const { return to_string(); }
+	std::string get_sql() const { return to_sql(); }
 
 protected:
 	SQLiteStatement() = default;
 
-	virtual std::string to_string() const = 0;
+	virtual std::string to_sql() const = 0;
 };
 
 /** \brief Executable object
@@ -166,5 +166,5 @@ public:
 private:
 	std::string statement;
 
-	virtual std::string to_string() const { return statement; };
+	virtual std::string to_sql() const { return statement; };
 };

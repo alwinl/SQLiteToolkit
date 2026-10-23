@@ -51,7 +51,7 @@ SingleSource& SingleSource::indexBy( std::string index_name )
 	return *this;
 }
 
-std::string SingleSource::to_string() const
+std::string SingleSource::to_sql() const
 {
 	return m_select_stmt.empty() ? m_table_name + m_alias_name + m_index_name : m_select_stmt + m_alias_name;
 }
@@ -75,17 +75,17 @@ SingleJoinSource& SingleJoinSource::AddConstraint( std::vector<std::string> colu
 	return *this;
 }
 
-std::string SingleJoinSource::to_string() const
+std::string SingleJoinSource::to_sql() const
 {
 	auto fold = [](std::string collector, std::string item ) { return std::move(collector) + ", " + item; };
 
 	if( !expr.empty() )
-		return JoinOpStrings[join_op] + source.to_string() +  " ON " + expr;
+		return JoinOpStrings[join_op] + source.to_sql() +  " ON " + expr;
 	else if( !column_names.empty() )
-		return JoinOpStrings[join_op] + source.to_string() + " USING ( "
+		return JoinOpStrings[join_op] + source.to_sql() + " USING ( "
 				+ std::accumulate( std::next( column_names.begin() ), column_names.end(), column_names[0], fold ) + " )";
 	else
-		return JoinOpStrings[join_op] + source.to_string();
+		return JoinOpStrings[join_op] + source.to_sql();
 }
 
 SelectCore::SelectCore(SingleSource aSingleSource ) : single_source( aSingleSource )
@@ -131,7 +131,7 @@ SelectCore& SelectCore::addHaving( Expression filter )
 	return *this;
 }
 
-std::string SelectCore::to_string() const
+std::string SelectCore::to_sql() const
 {
 	auto fold = [](std::string collector, std::string item ) { return std::move(collector) + ", " + item; };
 
@@ -177,7 +177,7 @@ SelectStatement& SelectStatement::add( int limit, int offset )
 	return *this;
 }
 
-std::string SelectStatement::to_string() const
+std::string SelectStatement::to_sql() const
 {
 	std::string result = std::string( base_core );
 
@@ -255,7 +255,7 @@ SimpleSelectStatement& SimpleSelectStatement::addLimit( int limit, int offset )
 	return *this;
 }
 
-std::string SimpleSelectStatement::to_string() const
+std::string SimpleSelectStatement::to_sql() const
 {
 	std::string result = std::string( "SELECT " );
 
