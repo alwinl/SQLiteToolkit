@@ -19,7 +19,7 @@
 
 #include <gtest/gtest.h>
 
-#include "../src/SQLiteBuilder.h"
+#include "sqlitebuilder.h"
 
 TEST(SQLiteTypes, generate_correct_sql )
 {

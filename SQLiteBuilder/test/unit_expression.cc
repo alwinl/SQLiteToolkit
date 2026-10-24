@@ -19,7 +19,7 @@
 
 #include <gtest/gtest.h>
 
-#include "SQLiteBuilder.h"
+#include "sqlitebuilder.h"
 
 TEST( Expressions, can_be_default_constructed )
 {

@@ -19,7 +19,7 @@
 
 #include <gtest/gtest.h>
 
-#include "SQLiteBuilder.h"
+#include "sqlitebuilder.h"
 
 TEST( DropStatements, without_a_target_name_will_throw )
 {

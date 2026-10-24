@@ -20,7 +20,7 @@
 find_package(GTest CONFIG REQUIRED)
 
 add_executable(
-	SQLiteAccessTests
+	AccessTests
 
 	unit_accesserror.cc
 	unit_connection.cc
@@ -28,7 +28,7 @@ add_executable(
 	int_statement.cc
 )
 
-target_link_libraries( SQLiteAccessTests PRIVATE SQLiteAccess GTest::gtest_main )
+target_link_libraries( AccessTests PRIVATE SQLiteAccess GTest::gtest_main )
 
 include( GoogleTest )
-gtest_discover_tests( SQLiteAccessTests )
+gtest_discover_tests( AccessTests )

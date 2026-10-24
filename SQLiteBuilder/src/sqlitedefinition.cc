@@ -35,7 +35,7 @@
  *		DropStatement
  ******************************************************************/
 
-#include "SQLiteBuilder.h"	 // own header
+#include "sqlitebuilder.h"	 // own header
 
 #include <numeric>
 

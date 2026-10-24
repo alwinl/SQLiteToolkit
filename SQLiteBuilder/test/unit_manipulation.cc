@@ -26,7 +26,7 @@
 		DeleteStatement
  **/
 
- #include "SQLiteBuilder.h"
+ #include "sqlitebuilder.h"
 
 // #include <cstdio>
 

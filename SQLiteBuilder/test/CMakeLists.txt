@@ -17,10 +17,10 @@
 # MA 02110-1301, USA.
 #
 
-include( GoogleTest )
+find_package(GTest CONFIG REQUIRED)
 
 add_executable(
-	CRUDTests
+	DataManipulationTests
 
 	unit_manipulation.cc
 	unit_query.cc
@@ -45,10 +45,10 @@ add_executable(
 	int_createtable.cc
 )
 
-target_link_libraries( CRUDTests gtest gtest_main SQLiteBuilder )
-target_link_libraries( DataDefinitionTests gtest gtest_main SQLiteBuilder )
-target_link_libraries( ExpressionTests gtest gtest_main SQLiteBuilder )
+target_link_libraries( DataManipulationTests PRIVATE SQLiteBuilder GTest::gtest_main )
+target_link_libraries( DataDefinitionTests PRIVATE SQLiteBuilder GTest::gtest_main )
+target_link_libraries( ExpressionTests PRIVATE SQLiteBuilder GTest::gtest_main )
+target_link_libraries( IntegrationTests PRIVATE SQLiteBuilder SQLiteAccess GTest::gtest_main )
 
-target_link_libraries( IntegrationTests gtest gtest_main SQLiteBuilder SQLiteAccess )
-
-gtest_discover_tests( CRUDTests DataDefinitionTests ExpressionTests IntegrationTests )
+include( GoogleTest )
+gtest_discover_tests( DataManipulationTests DataDefinitionTests ExpressionTests IntegrationTests )

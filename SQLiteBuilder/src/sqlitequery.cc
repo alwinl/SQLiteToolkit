@@ -17,7 +17,7 @@
  * MA 02110-1301, USA.
  */
 
-#include "SQLiteBuilder.h"
+#include "sqlitebuilder.h"
 
 #include <numeric>
 

@@ -24,7 +24,7 @@
  *		Expression
  ******************************************************************/
 
-#include "SQLiteBuilder.h"	 // own header
+#include "sqlitebuilder.h"	 // own header
 
 Expression EXPR_TRUE( "true" );
 Expression EXPR_FALSE( "false" );

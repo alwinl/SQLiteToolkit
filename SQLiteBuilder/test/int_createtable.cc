@@ -20,7 +20,7 @@
 #include <gtest/gtest.h>
 
 #include "sqliteaccess.h"
-#include "SQLiteBuilder.h"
+#include "sqlitebuilder.h"
 
 TEST( IntCreateTable, can_create_a_table_in_a_database )
 {

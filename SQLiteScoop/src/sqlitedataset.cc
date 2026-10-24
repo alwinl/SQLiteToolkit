@@ -23,7 +23,7 @@
 #include "sqliteresolver.h"
 
 #include "sqliteaccess.h"
-#include "SQLiteBuilder.h"
+#include "sqlitebuilder.h"
 
 #include "iostream"
 

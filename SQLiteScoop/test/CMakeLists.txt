@@ -17,15 +17,17 @@
 # MA 02110-1301, USA.
 #
 
-include( GoogleTest )
+find_package(GTest CONFIG REQUIRED)
 
 add_executable(
-	SQLiteScoop_test
+	ScoopTests
 
 	gtest_dataset.cc
 	gtest_resolver.cc
 	gtest_schemaset.cc
 )
 
-target_link_libraries( SQLiteScoop_test gtest gtest_main SQLScoop )
-gtest_discover_tests( SQLiteScoop_test )
+target_link_libraries( ScoopTests PRIVATE SQLScoop GTest::gtest_main )
+
+include( GoogleTest )
+gtest_discover_tests( ScoopTests )
