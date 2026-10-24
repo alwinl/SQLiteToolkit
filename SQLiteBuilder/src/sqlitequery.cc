@@ -135,9 +135,12 @@ std::string SelectCore::to_sql() const
 {
 	auto fold = [](std::string collector, std::string item ) { return std::move(collector) + ", " + item; };
 
+	auto fold_singlesource = [](std::string collector, const SingleJoinSource& source) { return std::move( collector ) + source.get_sql(); };
+
 	std::string column_string = columns.empty() ? "*" : std::accumulate( std::next( columns.begin() ), columns.end(), columns[0], fold );
 
-	std::string joinsource_string = single_source + fold_left<SingleJoinSource>( joinsources, "" );
+	std::string joinsource_string = single_source + std::accumulate( joinsources.begin(), joinsources.end(), std::string(), fold_singlesource );
+
 	std::string where_string = where_expr.is_equal( EXPR_TRUE ) ? "" : ( std::string( " WHERE " ) + where_expr.to_sql() );
 	std::string group_string;
 

@@ -61,11 +61,6 @@ Defines the following classes:
 #include <numeric>
 
 /**
- * Template definitions
- */
-template<typename T> std::string fold_left( std::vector<T> array, std::string joiner );
-
-/**
  * Exception class for toolkit. Can become a base class for an
  * exception tree.
  */
@@ -164,6 +159,7 @@ public:
 	SingleJoinSource& AddConstraint( Expression anExpression );
 	SingleJoinSource& AddConstraint( std::vector<std::string> columnNames );
 
+	std::string get_sql() const { return to_sql(); }
 	operator std::string() { return to_sql(); };
 
 protected:

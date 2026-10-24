@@ -22,7 +22,6 @@ find_package(SQLite3 REQUIRED)
 add_library(
 	SQLiteBuilder
 
-	sqlitetemplate.cc
 	sqliteexpression.cc
 	sqlitedefinition.cc
 	sqliteaction.cc
