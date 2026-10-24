@@ -23,6 +23,7 @@ add_executable(
 	CRUDTests
 
 	unit_manipulation.cc
+	unit_query.cc
 )
 
 add_executable(

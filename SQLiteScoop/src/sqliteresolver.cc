@@ -28,10 +28,10 @@
 /** Integer resolver */
 int SQLiteIntResolver::write( CreateTableStatement& statement ) { statement.addColumn( ColumnDef( column_name, SQLiteTypes::StorageTypes::INTEGER ) ); return 0; }
 
-int SQLiteIntResolver::write( InsertStatement& statement ) { statement.addAssignment( column_name, Expression( *value ) ); return 0; }
+int SQLiteIntResolver::write( InsertStatement& statement ) { statement.addAssignment( std::make_pair( column_name, Expression( *value ) ) ); return 0; }
 int SQLiteIntResolver::write( SelectStatement& statement ) { return 1; }
 int SQLiteIntResolver::write( SimpleSelectStatement& statement ) { statement.addColumn( column_name ); return 0;  }
-int SQLiteIntResolver::write( UpdateStatement& statement ) { statement.addAssignment( column_name, Expression( *value ) ); return 0; }
+int SQLiteIntResolver::write( UpdateStatement& statement ) { statement.addAssignment( std::make_pair( column_name, Expression( *value ) ) ); return 0; }
 int SQLiteIntResolver::write( DeleteStatement& statement ) { return 0; }
 
 int SQLiteIntResolver::read( SQLiteCompiledStatement* cursor ) { cursor->read( column_name, value); return 0;  };
@@ -40,10 +40,10 @@ int SQLiteIntResolver::read( SQLiteCompiledStatement* cursor ) { cursor->read( c
 /** string resolver */
 int SQLiteStringResolver::write( CreateTableStatement& statement ) { statement.addColumn( ColumnDef( column_name, SQLiteTypes::StorageTypes::TEXT ) ); return 0; }
 
-int SQLiteStringResolver::write( InsertStatement& statement ) { statement.addAssignment( column_name, Expression( *value ) ); return 0; }
+int SQLiteStringResolver::write( InsertStatement& statement ) { statement.addAssignment( std::make_pair( column_name, Expression( *value ) ) ); return 0; }
 int SQLiteStringResolver::write( SelectStatement& statement ) { return 1; }
 int SQLiteStringResolver::write( SimpleSelectStatement& statement ) {  statement.addColumn( column_name ); return 0; }
-int SQLiteStringResolver::write( UpdateStatement& statement ) { statement.addAssignment( column_name, Expression( *value ) ); return 0; }
+int SQLiteStringResolver::write( UpdateStatement& statement ) { statement.addAssignment( std::make_pair(column_name, Expression( *value ) ) ); return 0; }
 int SQLiteStringResolver::write( DeleteStatement& statement ) { return 0; }
 
 int SQLiteStringResolver::read( SQLiteCompiledStatement* cursor ) { cursor->read( column_name, *value); return 0; }

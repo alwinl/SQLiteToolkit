@@ -331,17 +331,19 @@ private:
 class InsertStatement : public SQLiteStatement
 {
 public:
-	InsertStatement( std::string table_name, std::string database_name = "" );
+	InsertStatement( std::string table_name, std::string schema_name = "" );
 
-	InsertStatement& addAssignment( std::string column_name, Expression value );
-	InsertStatement& setConflictResolution( eConflictResolution resolution );
-	InsertStatement& setSelectStatement( SelectCore stmt );
+	InsertStatement& setAlias( std::string alias ) { m_alias = alias; return *this; };
+	InsertStatement& addAssignment( const std::pair<std::string, Expression>& assignment ) { m_assignments.push_back( assignment ); return *this; }
+	InsertStatement& setSelectStatement( SelectStatement stmt ) { m_select_stmt = stmt; return *this; }
+	InsertStatement& setConflictResolution( eConflictResolution resolution ) { m_resolution = resolution; return *this; }
 
 protected:
 	std::string m_table_name;
-	std::vector<std::string> m_column_names;
-	std::vector<std::string> m_column_values;
-	std::string m_select_core;
+	std::string m_schema_name;
+	std::string m_alias;
+	std::vector<std::pair<std::string, Expression>> m_assignments;
+	std::optional<SelectStatement> m_select_stmt;
 	eConflictResolution m_resolution;
 
 	std::string to_sql() const override;
@@ -353,18 +355,21 @@ protected:
 class UpdateStatement : public SQLiteStatement
 {
 public:
-	UpdateStatement( std::string table_name, std::string database_name = "" );
+	UpdateStatement( std::string table_name, std::string schema_name = "" );
 
-	UpdateStatement& addAssignment( std::string column_name, Expression value );
-	UpdateStatement& setConflictResolution( eConflictResolution resolution );
-	UpdateStatement& indexBy( std::string index_name );
-	UpdateStatement& setCondition( Expression condition );
+	UpdateStatement& setAlias( std::string alias ) { m_alias = alias; return *this; };
+	UpdateStatement& addAssignment( std::pair<std::string, Expression> assignment ) { m_assignments.push_back( assignment ); return *this; };
+	UpdateStatement& setConflictResolution( eConflictResolution resolution ) { m_resolution = resolution; return *this; };
+	UpdateStatement& setIndex( std::string index_name ) { m_index_name = index_name; return *this; };
+	UpdateStatement& setCondition( Expression where ) { m_where = where; return *this; };
 
 protected:
 	std::string m_table_name;
-	std::vector<std::string> m_assignments;
+	std::string m_schema_name;
+	std::string m_alias;
+	std::vector<std::pair<std::string, Expression>> m_assignments;
 	std::string m_index_name;
-	std::string m_condition;
+	Expression m_where;
 	eConflictResolution m_resolution;
 
 	std::string to_sql() const override;
@@ -376,15 +381,18 @@ protected:
 class DeleteStatement : public SQLiteStatement
 {
 public:
-	DeleteStatement( std::string table_name, std::string database_name = "" );
+	DeleteStatement( std::string table_name, std::string schema_name = "" );
 
-	DeleteStatement& indexBy( std::string index_name );
-	DeleteStatement& setCondition( Expression condition );
+	DeleteStatement& setAlias( std::string alias ) { m_alias = alias; return *this; };
+	DeleteStatement& setIndex( std::string index_name ) { m_index_name = index_name; return *this; };
+	DeleteStatement& setCondition( Expression where ) { m_where = where; return *this; };
 
 protected:
-	std::string	m_table_name;
-	std::string	m_index_name;
-	std::string	m_condition;
+	std::string m_table_name;
+	std::string m_schema_name;
+	std::string m_alias;
+	std::string m_index_name;
+	Expression	m_where;
 
 	std::string to_sql() const override;
 };
