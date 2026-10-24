@@ -94,6 +94,21 @@
 							} ]
 */
 
+IndexedColumn::IndexedColumn( Expression expression ) : m_expression( expression )
+{
+	if( expression.to_sql().empty() )
+			throw StatementError( "Cannot create a named indexed column without a name" );
+}
+
+std::string IndexedColumn::get_sql() const
+{
+	std::string ret = m_expression.to_sql();
+
+	if( ! m_collation.empty() ) ret += " collate " + m_collation;
+	if( m_descending ) ret += " desc";
+
+	return ret;
+}
 
 ColumnConstraint ColumnConstraint::make_primary( ConflictClause::ResolutionType conflict_clause, std::string name )
 {

@@ -398,23 +398,12 @@ protected:
 class IndexedColumn
 {
 public:
-	IndexedColumn( Expression expression ) : m_expression( expression ) {
-		if( expression.to_sql().empty() )
-			 throw StatementError( "Cannot create a named indexed column without a name" );
-	}
+	IndexedColumn( Expression expression );
 
 	IndexedColumn& setCollation( std::string name ) { m_collation = name; return *this; }
 	IndexedColumn& setDescending( bool on ) { m_descending = on; return *this; }
 
-	std::string get_sql() const
-	{
-		std::string ret = m_expression.to_sql();
-
-		if( ! m_collation.empty() ) ret += " collate " + m_collation;
-		if( m_descending ) ret += " desc";
-
-		return ret;
-	}
+	std::string get_sql() const;
 
 private:
 	Expression m_expression;
