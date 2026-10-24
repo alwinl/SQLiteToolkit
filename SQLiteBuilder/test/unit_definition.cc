@@ -78,8 +78,12 @@ TEST( SavepointTransactionStatements, with_a_reset_savepoint_will_throw )
 
 TEST( ColumnDefs, can_create_a_simple_column )
 {
-	ColumnDef simple_column( "simple", "integer" );
+	ColumnDef simple_column( "simple", SQLiteTypes::StorageTypes::INTEGER );
 
-	EXPECT_EQ( std::string("simple integer"), simple_column.to_sql() );
+	EXPECT_EQ( std::string("simple integer"), simple_column.get_sql() );
 }
 
+TEST( CheckConstraint, test )
+{
+	EXPECT_EQ( CheckConstraint( Expression() ).get_sql(), "check (true)" );
+}

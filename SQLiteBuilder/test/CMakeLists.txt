@@ -28,7 +28,7 @@ add_executable(
 add_executable(
 	DataDefinitionTests
 
-	unit_createtable.cc
+	unit_creators.cc
 	unit_definition.cc
 )
 
@@ -38,8 +38,16 @@ add_executable(
 	unit_expression.cc
 )
 
+add_executable(
+	IntegrationTests
+
+	int_createtable.cc
+)
+
 target_link_libraries( CRUDTests gtest gtest_main SQLiteBuilder )
 target_link_libraries( DataDefinitionTests gtest gtest_main SQLiteBuilder )
 target_link_libraries( ExpressionTests gtest gtest_main SQLiteBuilder )
 
-gtest_discover_tests( CRUDTests DataDefinitionTests ExpressionTests )
+target_link_libraries( IntegrationTests gtest gtest_main SQLiteBuilder SQLiteAccess )
+
+gtest_discover_tests( CRUDTests DataDefinitionTests ExpressionTests IntegrationTests )

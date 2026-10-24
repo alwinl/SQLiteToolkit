@@ -26,7 +26,7 @@
 #include "SQLiteBuilder.h"
 
 /** Integer resolver */
-int SQLiteIntResolver::write( CreateTableStatement& statement ) { statement.addColumn( column_name, "integer" ); return 0; }
+int SQLiteIntResolver::write( CreateTableStatement& statement ) { statement.addColumn( ColumnDef( column_name, SQLiteTypes::StorageTypes::INTEGER ) ); return 0; }
 
 int SQLiteIntResolver::write( InsertStatement& statement ) { statement.addAssignment( column_name, Expression( *value ) ); return 0; }
 int SQLiteIntResolver::write( SelectStatement& statement ) { return 1; }
@@ -38,7 +38,7 @@ int SQLiteIntResolver::read( SQLiteCompiledStatement* cursor ) { cursor->read( c
 
 
 /** string resolver */
-int SQLiteStringResolver::write( CreateTableStatement& statement ) { statement.addColumn( column_name, "text" ); return 0; }
+int SQLiteStringResolver::write( CreateTableStatement& statement ) { statement.addColumn( ColumnDef( column_name, SQLiteTypes::StorageTypes::TEXT ) ); return 0; }
 
 int SQLiteStringResolver::write( InsertStatement& statement ) { statement.addAssignment( column_name, Expression( *value ) ); return 0; }
 int SQLiteStringResolver::write( SelectStatement& statement ) { return 1; }

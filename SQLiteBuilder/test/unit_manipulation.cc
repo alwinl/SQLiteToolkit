@@ -1,5 +1,5 @@
 /*
- * gtest_manipulation.cc Copyright 2025 Alwin Leerling dna.leerling@gmail.com
+ * unit_manipulation.cc Copyright 2025 Alwin Leerling dna.leerling@gmail.com
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
