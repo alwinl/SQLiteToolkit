@@ -505,6 +505,7 @@ private:
 
 /**
  * Builds a table creation statement
+ * \todo add table options ( 'without rowid' and 'strict')
  */
 class CreateTableStatement : public SQLiteStatement
 {
@@ -516,7 +517,6 @@ public:
 
 	CreateTableStatement& addColumn( ColumnDef column ) { m_columns.emplace_back( std::move( column ) ); return *this; }
 	CreateTableStatement& setSelectStatement( SelectStatement& stmt ) { m_select_stmt = stmt; return *this; }
-
 	CreateTableStatement& addConstraint( TableConstraint constraint ) { m_constraints.emplace_back( std::move( constraint) ); return *this; }
 
 protected:
@@ -567,8 +567,8 @@ class CreateViewStatement : public SQLiteStatement
 public:
 	CreateViewStatement( std::string view_name, const SelectStatement& select, std::string schema_name = "");
 
-	CreateViewStatement& setOverwrite(int overwrite) { m_is_overwrite = overwrite; return *this; };
 	CreateViewStatement& setTempory(int tempory) { m_is_temp_db = tempory; return *this; };
+	CreateViewStatement& setOverwrite(int overwrite) { m_is_overwrite = overwrite; return *this; };
 
 protected:
 	std::string m_view_name;
@@ -592,8 +592,8 @@ public:
 
 	CreateTriggerStatement( std::string trigger_name, eTriggerSignals signal, std::string table_name, std::string schema_name = "" );
 
-	CreateTriggerStatement& setOverwrite(int overwrite) { m_is_overwrite = overwrite; return *this; };
 	CreateTriggerStatement& setTempory(int tempory) { m_is_temp_db = tempory; return *this; };
+	CreateTriggerStatement& setOverwrite(int overwrite) { m_is_overwrite = overwrite; return *this; };
 
 	CreateTriggerStatement& setWhen(eWhenTypes type) { m_when = type; return *this; };
 	CreateTriggerStatement& addUpdateColumn(std::string column_name) { m_column_names.emplace_back( std::move( column_name ) ); return *this; };
