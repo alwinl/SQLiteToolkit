@@ -95,6 +95,156 @@
 */
 
 
+ColumnConstraint ColumnConstraint::make_primary( ConflictClause::ResolutionType conflict_clause, std::string name )
+{
+	ColumnConstraint constraint( ConstraintTypes::PRIMARY, name );
+	constraint.conflict_clause = conflict_clause;
+	return constraint;
+}
+
+ColumnConstraint ColumnConstraint::make_notnull( ConflictClause::ResolutionType conflict_clause, std::string name )
+{
+	ColumnConstraint constraint( ConstraintTypes::NOTNULL, name );
+	return constraint;
+}
+
+
+ColumnConstraint ColumnConstraint::make_unique( ConflictClause::ResolutionType conflict_clause, std::string name )
+{
+	ColumnConstraint constraint( ConstraintTypes::UNIQUE, name );
+	constraint.conflict_clause = conflict_clause;
+	return constraint;
+}
+
+
+ColumnConstraint ColumnConstraint::make_check( Expression expression, std::string name )
+{
+	ColumnConstraint constraint( ConstraintTypes::CHECK, name );
+	constraint.expression = expression;
+	return constraint;
+}
+
+ColumnConstraint ColumnConstraint::make_default( Expression expression, std::string name )
+{
+	ColumnConstraint constraint( ConstraintTypes::DEFAULT, name );
+	constraint.expression = expression;
+	return constraint;
+}
+
+ColumnConstraint ColumnConstraint::make_collate( std::string collate_name, std::string name )
+{
+	ColumnConstraint constraint( ConstraintTypes::COLLATE, name );
+	constraint.collate_name = collate_name;
+	return constraint;
+}
+
+ColumnConstraint ColumnConstraint::make_foreign_key( std::string name )
+{
+	ColumnConstraint constraint( ConstraintTypes::FOREIGN, name );
+	return constraint;
+}
+
+ColumnConstraint ColumnConstraint::make_generated( Expression expression, std::string name )
+{
+	ColumnConstraint constraint( ConstraintTypes::GENERATED, name );
+	constraint.expression = expression;
+	return constraint;
+}
+
+std::string ColumnConstraint::get_sql() const
+{
+	std::string ret;
+
+	if( ! name.empty() )
+		ret += "constraint " + name;
+
+	switch( type ) {
+	case ConstraintTypes::PRIMARY:
+		ret += "primary key";
+		if( is_descending ) ret += " desc";
+		ret += conflict_clause.get_sql();
+		if( is_autoinc ) ret += " autoincrement";
+		break;
+
+	case ConstraintTypes::NOTNULL:
+		ret += " not null " + conflict_clause.get_sql();
+		break;
+
+	case ConstraintTypes::UNIQUE:
+		ret += " unique " + conflict_clause.get_sql();
+		break;
+
+	case ConstraintTypes::CHECK:
+		ret += " check( " + expression.to_sql() + " )";
+		break;
+
+	case ConstraintTypes::DEFAULT:
+		ret += " default( " + expression.to_sql() + " )";
+		break;
+
+	case ConstraintTypes::COLLATE:
+		ret += " collate " + collate_name;
+		break;
+
+	case ConstraintTypes::FOREIGN:
+		// ret += " primary key ";
+		break;
+
+	case ConstraintTypes::GENERATED:
+		ret += " as ( " +  expression.to_sql() + " )";
+		if( is_stored )
+			ret += "stored";
+		break;
+	};
+
+	return ret;
+}
+
+std::string ColumnDef::get_sql() const
+{
+	if( m_name.empty() )
+		throw StatementError( "error invalid column" );
+
+	std::string sql = m_name + " " + m_type.get_sql();
+
+	if( ! m_constraints.empty() )
+		sql += std::accumulate( std::next( m_constraints.begin() ), m_constraints.end(), m_constraints[0].get_sql(),
+				[]( std::string init, const ColumnConstraint& constraint )
+					{ return std::move( init ) + constraint.get_sql(); }
+		);
+
+	return sql;
+}
+
+// Factory constructors
+TableConstraint TableConstraint::make_primary( IndexedColumn column, ConflictClause::ResolutionType conflict_clause, std::string name )
+{
+	TableConstraint constraint( name, Type::PRIMARY, conflict_clause );
+	constraint.m_indexed_columns.push_back( column );
+	return constraint;
+}
+
+TableConstraint TableConstraint::make_unique( IndexedColumn column, ConflictClause::ResolutionType conflict_clause, std::string name )
+{
+	TableConstraint constraint( name, Type::UNIQUE, conflict_clause );
+	constraint.m_indexed_columns.push_back( column );
+	return constraint;
+}
+
+TableConstraint TableConstraint::make_check( Expression expression, std::string name )
+{
+	TableConstraint constraint( name, Type::CHECK, ConflictClause::ResolutionType::NONE );
+	constraint.expression = expression;
+	return constraint;
+}
+
+TableConstraint TableConstraint::make_foreign_key( std::string column, std::string name )
+{
+	TableConstraint constraint( name, Type::FOREIGN, ConflictClause::ResolutionType::NONE );
+	constraint.column_names.push_back( column );
+	return constraint;
+}
+
 std::string TableConstraint::get_sql() const
 {
 	std::string ret;
@@ -356,6 +506,33 @@ std::string CreateTriggerStatement::to_sql() const
 	return ret;
 }
 
+
+std::string SetSavepointTrans::get_traits_sql() const
+{
+	if( m_savepoint_name.empty() )
+		throw StatementError( "No Savepoint name defined");
+
+	return std::string( "SAVEPOINT " ) + m_savepoint_name + ';';
+}
+
+std::string UnsetSavepointTrans::get_traits_sql() const
+{
+	if( m_savepoint_name.empty() )
+		throw StatementError( "No Savepoint name defined");
+
+	return std::string( "RELEASE " ) + m_savepoint_name + ';';
+}
+
+std::string RollbackTrans::get_traits_sql() const
+{
+	std::string statement("ROLLBACK TRANSACTION");
+	if( !m_savepoint_name.empty() )
+		statement +=  std::string(" TO ") + m_savepoint_name;
+
+	statement += ';';
+
+	return statement;
+}
 
 /* explicit instantiations */
 // template class DropStatement<DropTable>;

@@ -76,6 +76,50 @@ protected:
 	std::string	_msg;
 };
 
+class SQLiteTypes
+{
+public:
+	enum class StorageTypes { NONE, INTEGER, TEXT, BLOB, REAL, NUMERIC };
+
+	SQLiteTypes( StorageTypes type ) : storage_type( type ) {}
+
+	std::string get_sql() const { return sql.at( storage_type ); }
+
+private:
+	StorageTypes storage_type;
+
+	std::unordered_map<StorageTypes, std::string> sql {
+		{ StorageTypes::NONE, "" },
+		{ StorageTypes::INTEGER, "integer" },
+		{ StorageTypes::TEXT, "text" },
+		{ StorageTypes::BLOB, "blob" },
+		{ StorageTypes::REAL, "real" },
+		{ StorageTypes::NUMERIC, "numeric" }
+	};
+};
+
+class ConflictClause
+{
+public:
+	enum class ResolutionType { NONE, ROLLBACK, ABORT, FAIL, IGNORE, REPLACE };
+
+	ConflictClause( ResolutionType type ) : res_type( type ) {}
+
+	std::string get_sql() const { return sql.at( res_type ); }
+
+private:
+	ResolutionType res_type;
+
+	std::unordered_map<ResolutionType, std::string> sql {
+		{ ResolutionType::NONE, "" },
+		{ ResolutionType::ROLLBACK, " on conflict rollback" },
+		{ ResolutionType::ABORT, "" },
+		{ ResolutionType::FAIL, " on conflict fail" },
+		{ ResolutionType::IGNORE, " on conflict ignore" },
+		{ ResolutionType::REPLACE, " on conflict replace" }
+	};
+};
+
 /**
  *	Class to contain and manipulate expressions
  *
@@ -338,50 +382,6 @@ protected:
 /**
 	\TODO Finish implementation
  */
-class SQLiteTypes
-{
-public:
-	enum class StorageTypes { NONE, INTEGER, TEXT, BLOB, REAL, NUMERIC };
-
-	SQLiteTypes( StorageTypes type ) : storage_type( type ) {}
-
-	std::string get_sql() const { return sql.at( storage_type ); }
-
-private:
-	StorageTypes storage_type;
-
-	std::unordered_map<StorageTypes, std::string> sql {
-		{ StorageTypes::NONE, "" },
-		{ StorageTypes::INTEGER, "integer" },
-		{ StorageTypes::TEXT, "text" },
-		{ StorageTypes::BLOB, "blob" },
-		{ StorageTypes::REAL, "real" },
-		{ StorageTypes::NUMERIC, "numeric" }
-	};
-};
-
-class ConflictClause
-{
-public:
-	enum class ResolutionType { NONE, ROLLBACK, ABORT, FAIL, IGNORE, REPLACE };
-
-	ConflictClause( ResolutionType type ) : res_type( type ) {}
-
-	std::string get_sql() const { return sql.at( res_type ); }
-
-private:
-	ResolutionType res_type;
-
-	std::unordered_map<ResolutionType, std::string> sql {
-		{ ResolutionType::NONE, "" },
-		{ ResolutionType::ROLLBACK, " on conflict rollback" },
-		{ ResolutionType::ABORT, "" },
-		{ ResolutionType::FAIL, " on conflict fail" },
-		{ ResolutionType::IGNORE, " on conflict ignore" },
-		{ ResolutionType::REPLACE, " on conflict replace" }
-	};
-};
-
 class IndexedColumn
 {
 public:
@@ -409,145 +409,37 @@ private:
 	bool m_descending = false;
 };
 
-class ConstraintBase
+class ColumnConstraint
 {
 public:
-	virtual ~ConstraintBase()  = default;
-
 	enum class ConstraintTypes { PRIMARY, NOTNULL, UNIQUE, CHECK, DEFAULT, COLLATE, FOREIGN, GENERATED };
 
-	virtual ConstraintTypes get_type() const = 0;
+	static ColumnConstraint make_primary( ConflictClause::ResolutionType conflict_clause = ConflictClause::ResolutionType::ABORT, std::string name = "");
+	static ColumnConstraint make_notnull( ConflictClause::ResolutionType conflict_clause = ConflictClause::ResolutionType::ABORT, std::string name = "");
+	static ColumnConstraint make_unique( ConflictClause::ResolutionType conflict_clause = ConflictClause::ResolutionType::ABORT, std::string name = "");
+	static ColumnConstraint make_check( Expression expression, std::string name = "");
+	static ColumnConstraint make_default( Expression expression, std::string name = "");
+	static ColumnConstraint make_collate( std::string collate_name, std::string name = "");
+	static ColumnConstraint make_foreign_key( std::string name = "");
+	static ColumnConstraint make_generated( Expression expression, std::string name = "");
 
-	std::string get_sql() const { return ( !m_name.empty() ? "constraint " + m_name + " " + to_sql() : to_sql() ); }
+	ColumnConstraint& setDescending( bool on ) { is_descending = on; return *this; }
+	ColumnConstraint& setAutoInc( bool on ) { is_autoinc = on; return *this; }
+	ColumnConstraint& setStored( bool on ) { is_stored = on; return *this; }
 
-protected:
-	ConstraintBase( std::string name = "" ) : m_name( name ) {}
-
-	std::string m_name;
-
-	virtual std::string to_sql() const = 0;
-};
-
-class PrimaryConstraint : public ConstraintBase
-{
-public:
-	PrimaryConstraint( Expression expr, std::string name = "" ) : ConstraintBase(name), expr(expr) {}
-
-	// UniqueConstraint& setConflictClause( ConflictClause::ResolutionType type ) { m_conflict_clause = ConflictClause(type); return *this; };
-
-	ConstraintTypes get_type() const { return ConstraintTypes::PRIMARY; }
+	std::string get_sql() const;
 
 private:
-	Expression expr;
-	// IndexedColumn
-	// std::optional<ConflictClause> m_conflict_clause = std::nullopt;
+	std::string name;
+	ConstraintTypes type;
+	bool is_descending = false;
+	bool is_autoinc = false;
+	bool is_stored = false;
+	ConflictClause conflict_clause;
+	Expression expression;
+	std::string collate_name;
 
-	std::string to_sql() const override	{ return "check (" + expr.to_sql() + ")"; };
-};
-
-class NotNullConstraint : public ConstraintBase
-{
-public:
-	NotNullConstraint( Expression expr, std::string name = "" ) : ConstraintBase(name), expr(expr) {}
-
-	ConstraintTypes get_type() const { return ConstraintTypes::NOTNULL; }
-
-private:
-	Expression expr;
-
-	std::string to_sql() const override	{ return "check (" + expr.to_sql() + ")"; };
-};
-
-class UniqueConstraint : public ConstraintBase
-{
-public:
-	UniqueConstraint( Expression expr, std::string name = "" ) : ConstraintBase(name), expr(expr) {}
-
-	// UniqueConstraint& setConflictClause( ConflictClause::ResolutionType type ) { m_conflict_clause = ConflictClause(type); return *this; };
-	ConstraintTypes get_type() const { return ConstraintTypes::UNIQUE; }
-
-private:
-	Expression expr;
-	// IndexedColumn
-	// std::optional<ConflictClause> m_conflict_clause = std::nullopt;
-
-	std::string to_sql() const override	{ return "check (" + expr.to_sql() + ")"; };
-};
-
-class CheckConstraint : public ConstraintBase
-{
-public:
-	CheckConstraint( Expression expr, std::string name = "" ) : ConstraintBase(name), expr(expr) {}
-
-	ConstraintTypes get_type() const { return ConstraintTypes::CHECK; }
-
-private:
-	Expression expr;
-
-	std::string to_sql() const override	{ return "check (" + expr.to_sql() + ")"; };
-};
-
-class DefaultConstraint : public ConstraintBase
-{
-public:
-	DefaultConstraint( Expression expr, std::string name = "" ) : ConstraintBase(name), expr(expr) {}
-
-	ConstraintTypes get_type() const { return ConstraintTypes::DEFAULT; }
-
-private:
-	Expression expr;
-
-	std::string to_sql() const override	{ return "default (" + expr.to_sql() + ")"; };
-};
-
-class CollateConstraint : public ConstraintBase
-{
-public:
-	CollateConstraint( std::string collate_name, std::string name = "" ) : ConstraintBase(name), m_collate_name(collate_name) {}
-
-	ConstraintTypes get_type() const { return ConstraintTypes::COLLATE; }
-
-private:
-	std::string m_collate_name;
-
-	std::string to_sql() const override	{ return "collate (" + m_collate_name + ")"; };
-};
-
-class ForeignConstraint : public ConstraintBase
-{
-public:
-	ForeignConstraint( std::string foreign_name, std::string name = "" ) : ConstraintBase(name), m_foreign_name(foreign_name) {}
-
-	ForeignConstraint& add_column( std::string name ) { m_column_names.push_back( name); return *this; }
-
-	ConstraintTypes get_type() const { return ConstraintTypes::FOREIGN; }
-
-private:
-	std::string m_foreign_name;
-	std::vector<std::string> m_column_names;
-
-	std::string to_sql() const override	{
-
-		auto fold = []( std::string init, std::string element ) { return std::move(init) + " " + element; };
-
-		std::string type_sql = std::accumulate( std::next(m_column_names.begin()), m_column_names.end(), m_column_names[0], fold );
-		return "references m_foreign_name ("
-				+  std::accumulate( std::next(m_column_names.begin()), m_column_names.end(), m_column_names[0], fold )
-				+ ")";
-	}
-};
-
-class GneratedConstraint : public ConstraintBase
-{
-public:
-	GneratedConstraint( Expression expr, std::string name = "" ) : ConstraintBase(name), expr(expr) {}
-
-	ConstraintTypes get_type() const { return ConstraintTypes::GENERATED; }
-
-private:
-	Expression expr;
-
-	std::string to_sql() const override	{ return "check (" + expr.to_sql() + ")"; };
+	ColumnConstraint( ConstraintTypes type, std::string name ) : name(name), type(type), conflict_clause(ConflictClause(ConflictClause::ResolutionType::ABORT) ) {}
 };
 
 /**
@@ -558,30 +450,15 @@ class ColumnDef
 public:
 	ColumnDef( std::string name, SQLiteTypes type = SQLiteTypes::StorageTypes::NONE ) : m_name( name ), m_type(type) { }
 
-	ColumnDef& add_constraint( std::unique_ptr<ConstraintBase> constraint ) { m_constraints.emplace_back( std::move( constraint ) ); return *this; }
+	ColumnDef& add_constraint( const ColumnConstraint& constraint ) { m_constraints.emplace_back( std::move( constraint ) ); return *this; }
 
-	std::string get_sql() const
-	{
-		if( m_name.empty() )
-			throw StatementError( "error invalid column" );
-
-		std::string sql = m_name + " " + m_type.get_sql();
-
-		if( ! m_constraints.empty() )
-			sql += std::accumulate( std::next( m_constraints.begin() ), m_constraints.end(), m_constraints[0].get()->get_sql(),
-					[]( std::string init, const std::unique_ptr<ConstraintBase>& constraint )
-						{ return std::move( init ) + constraint.get()->get_sql(); }
-			);
-
-		return sql;
-	};
+	std::string get_sql() const;
 
 protected:
 	std::string	m_name;
 	SQLiteTypes m_type = SQLiteTypes::StorageTypes::NONE;
-	std::vector< std::unique_ptr<ConstraintBase> > m_constraints;
+	std::vector<ColumnConstraint> m_constraints;
 };
-
 
 class TableConstraint
 {
@@ -589,33 +466,10 @@ public:
 	enum class Type { PRIMARY, UNIQUE, CHECK, FOREIGN };
 
 	// Factory constructors
-	static TableConstraint primary( IndexedColumn column, ConflictClause::ResolutionType conflict_clause = ConflictClause::ResolutionType::ABORT, std::string name = "" )
-	{
-		TableConstraint constraint( name, Type::PRIMARY, conflict_clause );
-		constraint.m_indexed_columns.push_back( column );
-		return constraint;
-	}
-
-	static TableConstraint unique( IndexedColumn column, ConflictClause::ResolutionType conflict_clause = ConflictClause::ResolutionType::ABORT, std::string name = "" )
-	{
-		TableConstraint constraint( name, Type::UNIQUE, conflict_clause );
-		constraint.m_indexed_columns.push_back( column );
-		return constraint;
-	}
-
-	static TableConstraint check( Expression expression, std::string name = "" )
-	{
-		TableConstraint constraint( name, Type::CHECK, ConflictClause::ResolutionType::NONE );
-		constraint.expression = expression;
-		return constraint;
-	}
-
-	static TableConstraint foreign_key( std::string column, std::string name = "" )
-	{
-		TableConstraint constraint( name, Type::FOREIGN, ConflictClause::ResolutionType::NONE );
-		constraint.column_names.push_back( column );
-		return constraint;
-	}
+	static TableConstraint make_primary( IndexedColumn column, ConflictClause::ResolutionType conflict_clause = ConflictClause::ResolutionType::ABORT, std::string name = "" );
+	static TableConstraint make_unique( IndexedColumn column, ConflictClause::ResolutionType conflict_clause = ConflictClause::ResolutionType::ABORT, std::string name = "" );
+	static TableConstraint make_check( Expression expression, std::string name = "" );
+	static TableConstraint make_foreign_key( std::string column, std::string name = "" );
 
 	TableConstraint& set_primary_autoinc( bool on ) { is_auto_increment = on; return *this; }
 	TableConstraint& add_indexed_column( IndexedColumn column ) { m_indexed_columns.push_back( column ); return *this; }
@@ -626,13 +480,11 @@ public:
 private:
 	std::string name;
 	Type type;
-
 	Expression expression;
 	std::vector<std::string> column_names;
 	std::vector<IndexedColumn> m_indexed_columns;
 	ConflictClause conflict_clause;
 	bool is_auto_increment = false;
-
 
 	TableConstraint( std::string name, TableConstraint::Type type, ConflictClause::ResolutionType resolution_type )
 		: name(name), type( type ), conflict_clause( resolution_type) { }
@@ -659,10 +511,8 @@ protected:
 	std::string m_schema_name;
 	bool m_is_temp_db = false;
 	bool m_is_overwrite = true;
-
 	std::vector<ColumnDef>	 m_columns;
 	std::optional<SelectStatement> m_select_stmt = std::nullopt;
-
 	std::vector< TableConstraint > m_constraints;
 
 	std::string to_sql() const override;
@@ -751,7 +601,6 @@ protected:
 	std::string m_schema_name;
 	bool m_is_temp_db = false;
 	bool m_is_overwrite = true;
-
 	eWhenTypes m_when = eWhenTypes::BEFORE;
 	eTriggerSignals m_signal;
 	std::vector<std::string> m_column_names;
@@ -792,7 +641,8 @@ template <typename DropTraits>
 class DropStatement : public SQLiteStatement, public DropTraits
 {
 public:
-	DropStatement( std::string name, bool only_existing = true, std::string schema_name = "") : SQLiteStatement(), m_name(name), m_schema(schema_name), m_only_existing( only_existing )
+	DropStatement( std::string name, bool only_existing = true, std::string schema_name = "")
+		: SQLiteStatement(), m_name(name), m_schema(schema_name), m_only_existing( only_existing )
 	{
 		if( name.empty() )
 			throw StatementError( "No drop object name defined" );
@@ -820,6 +670,8 @@ private:
 	bool m_only_existing;
 };
 
+/// convenient typedefs
+
 typedef DropStatement<DropTable>   DropTableStatement;
 typedef DropStatement<DropIndex>   DropIndexStatement;
 typedef DropStatement<DropView>    DropViewStatement;
@@ -837,49 +689,25 @@ struct CommitTrans { std::string get_traits_sql() const { return std::string("CO
 
 struct SetSavepointTrans
 {
+	std::string get_traits_sql() const;
+
 	void set_savepoint_name( std::string name ) { m_savepoint_name = name; };
-
-	std::string get_traits_sql() const
-	{
-		if( m_savepoint_name.empty() )
-			throw StatementError( "No Savepoint name defined");
-
-		return std::string( "SAVEPOINT " ) + m_savepoint_name + ';';
-	};
-
 	std::string m_savepoint_name;
 };
 
 struct UnsetSavepointTrans
 {
+	std::string get_traits_sql() const;
+
 	void set_savepoint_name( std::string name ) { m_savepoint_name = name; };
-
-	std::string get_traits_sql() const
-	{
-		if( m_savepoint_name.empty() )
-			throw StatementError( "No Savepoint name defined");
-
-		return std::string( "RELEASE " ) + m_savepoint_name + ';';
-	};
-
 	std::string m_savepoint_name;
 };
 
 struct RollbackTrans
 {
+	std::string get_traits_sql() const;
+
 	void set_savepoint_name( std::string name ) { m_savepoint_name = name; };
-
-	std::string get_traits_sql() const
-	{
-		std::string statement("ROLLBACK TRANSACTION");
-		if( !m_savepoint_name.empty() )
-			statement +=  std::string(" TO ") + m_savepoint_name;
-
-		statement += ';';
-
-		return statement;
-	};
-
 	std::string m_savepoint_name;
 };
 

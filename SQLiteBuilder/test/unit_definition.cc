@@ -66,12 +66,12 @@ TEST( TransactionStatements, make_correct_default_statements )
 	EXPECT_EQ( std::string("SAVEPOINT thispoint;"), SavepointTransactionStatement().set_savepoint_name("thispoint").get_sql() );
 }
 
-TEST( SavepointTransactionStatements, with_no_savepoint_will_throw )
+TEST( TransactionStatements, with_no_savepoint_will_throw )
 {
 	EXPECT_THROW( SavepointTransactionStatement().get_sql(), StatementError );
 }
 
-TEST( SavepointTransactionStatements, with_a_reset_savepoint_will_throw )
+TEST( TransactionStatements, with_a_reset_savepoint_will_throw )
 {
 	EXPECT_THROW( SavepointTransactionStatement().set_savepoint_name("thispoint").set_savepoint_name("").get_sql(), StatementError );
 }
@@ -81,9 +81,4 @@ TEST( ColumnDefs, can_create_a_simple_column )
 	ColumnDef simple_column( "simple", SQLiteTypes::StorageTypes::INTEGER );
 
 	EXPECT_EQ( std::string("simple integer"), simple_column.get_sql() );
-}
-
-TEST( CheckConstraint, test )
-{
-	EXPECT_EQ( CheckConstraint( Expression() ).get_sql(), "check (true)" );
 }

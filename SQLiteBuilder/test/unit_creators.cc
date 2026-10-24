@@ -85,18 +85,44 @@ TEST(IndexedColumns, can_be_modified )
 	EXPECT_EQ( indexed_column.get_sql(), "lastname collate hello desc" );
 }
 
+TEST( ColumnConstraints, can_construct )
+{
+	EXPECT_EQ( ColumnConstraint::make_primary().get_sql(), "primary key" );
+	EXPECT_EQ( ColumnConstraint::make_notnull().get_sql(), " not null " );
+	EXPECT_EQ( ColumnConstraint::make_unique().get_sql(), " unique " );
+	EXPECT_EQ( ColumnConstraint::make_check( Expression("age") == Expression("42") ).get_sql(), " check( (age) == (42) )" );
+	EXPECT_EQ( ColumnConstraint::make_default( Expression(EXPR_NULL)).get_sql(), " default( NULL )" );
+	EXPECT_EQ( ColumnConstraint::make_collate( "sorter").get_sql(), " collate sorter" );
+	EXPECT_EQ( ColumnConstraint::make_foreign_key( ).get_sql(), "" );
+	EXPECT_EQ( ColumnConstraint::make_generated( Expression(EXPR_TRUE)).get_sql(), " as ( true )" );
+}
+
+TEST( ColumnConstraints, can_manipulate_flags )
+{
+	ColumnConstraint primary_constraint = ColumnConstraint::make_primary( ConflictClause::ResolutionType::FAIL );
+
+	EXPECT_EQ( primary_constraint.get_sql(), "primary key on conflict fail" );
+
+	primary_constraint.setAutoInc( true );
+	EXPECT_EQ( primary_constraint.get_sql(), "primary key on conflict fail autoincrement" );
+
+	primary_constraint.setAutoInc( false );
+	primary_constraint.setDescending( true );
+	EXPECT_EQ( primary_constraint.get_sql(), "primary key desc on conflict fail" );
+}
+
 TEST( TableConstraint, can_construct )
 {
-	EXPECT_EQ( TableConstraint::primary( Expression("hello") ).get_sql(), "primary key( hello )" );
-	EXPECT_EQ( TableConstraint::unique( Expression("hello") ).get_sql(), "unique( hello )" );
-	EXPECT_EQ( TableConstraint::check( Expression("hello") ).get_sql(), "check( hello )" );
-	EXPECT_EQ( TableConstraint::foreign_key( "hello" ).get_sql(), "foreign key( hello )" );
+	EXPECT_EQ( TableConstraint::make_primary( Expression("hello") ).get_sql(), "primary key( hello )" );
+	EXPECT_EQ( TableConstraint::make_unique( Expression("hello") ).get_sql(), "unique( hello )" );
+	EXPECT_EQ( TableConstraint::make_check( Expression("hello") ).get_sql(), "check( hello )" );
+	EXPECT_EQ( TableConstraint::make_foreign_key( "hello" ).get_sql(), "foreign key( hello )" );
 }
 
 TEST( TableConstraint, can_have_conflict_clause )
 {
-	TableConstraint primary_constraint = TableConstraint::primary( Expression("hello"), ConflictClause::ResolutionType::FAIL );
-	TableConstraint unique_constraint = TableConstraint::unique( Expression("hello"), ConflictClause::ResolutionType::REPLACE );
+	TableConstraint primary_constraint = TableConstraint::make_primary( Expression("hello"), ConflictClause::ResolutionType::FAIL );
+	TableConstraint unique_constraint = TableConstraint::make_unique( Expression("hello"), ConflictClause::ResolutionType::REPLACE );
 
 	EXPECT_EQ( primary_constraint.get_sql(), "primary key( hello ) on conflict fail" );
 	EXPECT_EQ( unique_constraint.get_sql(), "unique( hello ) on conflict replace" );
@@ -104,7 +130,7 @@ TEST( TableConstraint, can_have_conflict_clause )
 
 TEST( TableConstraint, primary_can_have_auto_increment )
 {
-	TableConstraint constraint = TableConstraint::primary( Expression("hello") );
+	TableConstraint constraint = TableConstraint::make_primary( Expression("hello") );
 
 	constraint.add_indexed_column( IndexedColumn("lastname") );
 	EXPECT_EQ( constraint.get_sql(), "primary key( hello, lastname )" );
@@ -118,7 +144,7 @@ TEST( TableConstraint, primary_can_have_auto_increment )
 
 TEST( TableConstraint, foreign_can_have_multiple_keys )
 {
-	TableConstraint constraint = TableConstraint::foreign_key( "name" );
+	TableConstraint constraint = TableConstraint::make_foreign_key( "name" );
 
 	constraint.add_column_name( "address" );
 	EXPECT_EQ( constraint.get_sql(), "foreign key( name, address )" );
@@ -246,7 +272,7 @@ TEST( CreateTableStatements, can_add_constraints )
 	statement.addColumn( ColumnDef( "height", SQLiteTypes::StorageTypes::REAL ) );
 
 
-	statement.addConstraint( TableConstraint::check( Expression( "lastname") == Expression("\'Jones\'") ) );
+	statement.addConstraint( TableConstraint::make_check( Expression( "lastname") == Expression("\'Jones\'") ) );
 
 	EXPECT_EQ( statement.get_sql(), "create table people( firstname text, lastname text, age integer, height real, check( (lastname) == ('Jones') ) );" );
 }
