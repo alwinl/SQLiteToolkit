@@ -26,27 +26,39 @@
 The base class SQLiteStatement is defined in sqliteacces.h
 
 Defines the following classes:
-    Utility Class:	(implemented in sqilteexpression.cpp)
+    Utility Class:	(implemented in sqilteexpression.cc)
+		StatementError
+		SQLiteTypes
+		ConflictClause
+		eConflictResolution	(needs to go)
         Expression		A helper class used by statement classes
 
-    CRUD Classes:	(implemented in sqlitemanipulation.cpp)
-        InsertStatement (Create)
-        SelectStatement	(Retrieve)
+    CRUD Classes:	(implemented in sqlitequery.cc)
+
+		SingleSource
+		SingleJoinSource
+		SelectCore
+        SelectStatement
+		SimpleSelectStatement		(too many classes for select)
+
+        InsertStatement (Create)	(implemented in sqliteaction.cc)
         UpdateStatement (Update)
         DeleteStatement (Delete)
 
-    DDF Classes:	(implemented in sqlitedefinition.cpp)
-        ForeignKeyClause
+    DDF Classes:	(implemented in sqlitedefinition.cc)
+        IndexedColumn
+		ColumnConstraint
         ColumnDef
+		TableConstraint
 
         CreateTableStatement
         CreateIndexStatement
         CreateViewStatement
         CreateTriggerStatement
 
-        DropStatement
+        DropStatement		( template selection)
 
-    Transaction Class:	(implemented as templates in this file)
+    Transaction Class:	(implemented in sqlitedefinition.cc)
         TransactionStatement
 */
 
@@ -119,6 +131,16 @@ private:
 		{ ResolutionType::REPLACE, " on conflict replace" }
 	};
 };
+
+enum  eConflictResolution
+{
+	ABORT,
+	ROLLBACK,
+	REPLACE,
+	FAIL,
+	IGNORE
+};
+
 
 /**
  *	Class to contain and manipulate expressions
@@ -301,15 +323,6 @@ private:
 	std::pair<int,int> limits;
 
 	virtual std::string to_sql() const;
-};
-
-enum  eConflictResolution
-{
-	ABORT,
-	ROLLBACK,
-	REPLACE,
-	FAIL,
-	IGNORE
 };
 
 /**
@@ -583,17 +596,8 @@ public:
 	CreateTriggerStatement& setTempory(int tempory) { m_is_temp_db = tempory; return *this; };
 
 	CreateTriggerStatement& setWhen(eWhenTypes type) { m_when = type; return *this; };
-	CreateTriggerStatement& addUpdateColumn(std::string column_name)
-	{
-		if( m_signal != eTriggerSignals::UPDATE )
-			throw StatementError( "Can only add columns to an update trigger" );
-
-		m_column_names.emplace_back( std::move( column_name ) );
-		return *this;
-	};
-
+	CreateTriggerStatement& addUpdateColumn(std::string column_name) { m_column_names.emplace_back( std::move( column_name ) ); return *this; };
 	CreateTriggerStatement& addStatement( std::unique_ptr<SQLiteStatement> stmt) { m_statements.emplace_back( std::move(stmt) ); return *this; }
-
 	CreateTriggerStatement& setCondition(Expression expression) { if( !expression.is_equal( EXPR_TRUE ) ) m_condition = expression; return *this; }
 
 protected:

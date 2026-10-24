@@ -485,7 +485,7 @@ std::string CreateTriggerStatement::to_sql() const
 
 	ret += whentype_strings.at(m_when) + signal_strings.at(m_signal);
 
-	if( !m_column_names.empty() ) {
+	if( m_signal == eTriggerSignals::UPDATE && !m_column_names.empty() ) {
 		ret += " on "
 			+ std::accumulate( std::next( m_column_names.begin()), m_column_names.end(), m_column_names[0],
 				[](std::string collector, const std::string& item) { return std::move( collector) + ", " + item; }
