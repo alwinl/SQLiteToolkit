@@ -401,7 +401,7 @@ protected:
 	DDF Section
  */
 /**
-	\TODO Finish implementation
+ * https://sqlite.org/syntax/indexed-column.html
  */
 class IndexedColumn
 {
@@ -419,6 +419,9 @@ private:
 	bool m_descending = false;
 };
 
+/**
+ * https://sqlite.org/syntax/column-constraint.html
+ */
 class ColumnConstraint
 {
 public:
@@ -453,12 +456,12 @@ private:
 };
 
 /**
- *  Represents a column to be added to a new table
+ *  https://sqlite.org/syntax/column-def.html
  */
 class ColumnDef
 {
 public:
-	ColumnDef( std::string name, SQLiteTypes type = SQLiteTypes::StorageTypes::NONE ) : m_name( name ), m_type(type) { }
+	ColumnDef( std::string name, SQLiteTypes type = SQLiteTypes::StorageTypes::NONE );
 
 	ColumnDef& add_constraint( const ColumnConstraint& constraint ) { m_constraints.emplace_back( std::move( constraint ) ); return *this; }
 
@@ -470,6 +473,9 @@ protected:
 	std::vector<ColumnConstraint> m_constraints;
 };
 
+/**
+ * https://sqlite.org/syntax/table-constraint.html
+ */
 class TableConstraint
 {
 public:
@@ -501,7 +507,7 @@ private:
 };
 
 /**
- * Builds a table creation statement
+ * https://sqlite.org/lang_createtable.html
  * \todo add table options ( 'without rowid' and 'strict')
  */
 class CreateTableStatement : public SQLiteStatement
@@ -529,7 +535,7 @@ protected:
 };
 
 /**
- * Builds an index creation statement
+ * https://sqlite.org/lang_createindex.html
  */
 class CreateIndexStatement : public SQLiteStatement
 {
@@ -553,11 +559,11 @@ protected:
 	std::vector<IndexedColumn> m_indexed_columns;
 	Expression m_where;
 
-	virtual std::string to_sql() const;
+	std::string to_sql() const override;
 };
 
 /**
- * Builds a view creation statement
+ * https://sqlite.org/lang_createview.html
  */
 class CreateViewStatement : public SQLiteStatement
 {
@@ -578,7 +584,7 @@ protected:
 };
 
 /**
- * Builds a trigger creation statement
+ * https://sqlite.org/lang_createtrigger.html
  */
 class CreateTriggerStatement : public SQLiteStatement
 {
@@ -625,6 +631,11 @@ protected:
 };
 
 /**
+ * https://sqlite.org/lang_droptable.html
+ * https://sqlite.org/lang_dropindex.html
+ * https://sqlite.org/lang_dropview.html
+ * https://sqlite.org/lang_droptrigger.html
+ *
  *	Create a drop sql statement to remove objects from the database
  */
 struct DropTable { std::string get_type() const { return "TABLE "; }; };
@@ -680,6 +691,9 @@ typedef DropStatement<DropTrigger> DropTriggerStatement;
 
 /**
  * Creates all variants of transaction statements
+ *
+ * https://sqlite.org/lang_transaction.html
+ * https://sqlite.org/lang_savepoint.html
  */
 
 struct BeginTrans { std::string get_traits_sql() const { return std::string("BEGIN TRANSACTION;"); }; };
@@ -713,7 +727,7 @@ struct RollbackTrans
 };
 
 /**
- * SQLite transaction statement builder class
+ * https://sqlite.org/lang_transaction.html
  *
  * This (template) class uses the above defined traits
  * to create all types of transaction statements

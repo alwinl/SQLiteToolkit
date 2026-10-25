@@ -15,12 +15,10 @@
  * along with this program; if not, write to the Free Software
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston,
  * MA 02110-1301, USA.
- *
- *
  */
 
 /**
- *  @file sqlitedefinition.cpp implementation of the DDF classes
+ *  @file sqlitedefinition.cc implementation of the DDF classes
  *
  *
  *	Implements:
@@ -33,6 +31,7 @@
  *		CreateTriggerStatement
  *
  *		DropStatement
+ * https://sqlite.org/lang.html
  ******************************************************************/
 
 #include "sqlitebuilder.h"	 // own header
@@ -40,60 +39,8 @@
 #include <numeric>
 
 /**
-
-	data-definition-statement ::= create-table-statement | create-index-statement | create-view-statement |
-									create-trigger-statement | drop-statement
-
- 	create-table-statement ::= CREATE [TEMP | TEMPORARY] TABLE [IF NOT EXISTS] [database-name .] table-name
-									( column-def [, column-def]* [, table-constraint]* ) [ WITHOUT ROWID ] |
-									AS select-statement
-
-	create-index-statement ::= CREATE [UNIQUE] INDEX [IF NOT EXIST] [database-name .] index-name ON table-name
-									( indexed-column [, indexed-column]* )
-
-	create-view-statement ::= CREATE [TEMP | TEMPORARY] VIEW [IF NOT EXISTS] [database-name .] view-name AS select-statement
-
-	create-trigger-statement ::= CREATE [TEMP | TEMPORARY] TRIGGER [IF NOT EXISTS] [database-name .] trigger-name [ BEFORE | AFTER | INSTEAD OF ]
-					{ DELETE | INSERT | UPDATE OF column-name [, column-name]* } ON table-name [FOR EACH ROW] [WHEN expr]
-					BEGIN
-						insert-statement | delete-statement | select-statement | update-statement ;
-						[insert-statement | delete-statement | select-statement | update-statement ;]*
-					END
-
-	drop-statement ::= DROP ( TABLE | INDEX | TRIGGER | VIEW ) [IF EXISTS] [database-name .] object-name
-
-	column-def := column-name [type-name [ (number) | (number , number) ] ] [column-constraint]*
-
-	table-constraint ::= [ CONSTRAINT name ]
-						   {
-								PRIMARY KEY ( indexed-column [, indexed-column]* ) [ conflict-clause ] |
-								UNIQUE ( indexed-column [, indexed-column]* ) [ conflict-clause ]      |
-								CHECK ( expr )                                                     |
-								FOREIGN KEY ( column-name [, column-name]* ) foreign-key-clause
-						   }
-
-	indexed-column ::= column-name [ COLLATE collation-name ] [ASC | DESC]
-
-
-	column-constraint ::= [CONSTRAINT name]
-						   {
-								PRIMARY KEY [ASC | DESC ] conflict-clause [AUTOINCREMENT] |
-								NOT NULL conflict-clause                                  |
-								UNIQUE conflict-clause                                    |
-								CHECK ( expr )                                            |
-								DEFAULT { signed-number | literal-value | ( expr )        |
-								foreign-key-clause
-						   }
-
-	conflict-clause ::= ON CONFLICT { ROLLBACK, ABORT, FAIL, IGNORE, REPLACE }
-
-	foreign-key-clause ::= REFERENCES foreign-table-name [ ( column-name [, column-name]* )
-							[ {
-								ON { DELETE | UPDATE } { SET { NULL | DEFAULT } | CASCADE | RESTRICT | NO ACTION } |
-								[NOT] DEFERRABLE [ INITIALLY { DEFERRED | IMMEDIATE }
-							} ]
-*/
-
+ * https://sqlite.org/syntax/indexed-column.html
+ */
 IndexedColumn::IndexedColumn( Expression expression ) : m_expression( expression )
 {
 	if( expression.to_sql().empty() )
@@ -110,6 +57,9 @@ std::string IndexedColumn::get_sql() const
 	return ret;
 }
 
+/**
+ * https://sqlite.org/syntax/column-constraint.html
+ */
 ColumnConstraint ColumnConstraint::make_primary( ConflictClause::ResolutionType conflict_clause, std::string name )
 {
 	ColumnConstraint constraint( ConstraintTypes::PRIMARY, name );
@@ -123,14 +73,12 @@ ColumnConstraint ColumnConstraint::make_notnull( ConflictClause::ResolutionType 
 	return constraint;
 }
 
-
 ColumnConstraint ColumnConstraint::make_unique( ConflictClause::ResolutionType conflict_clause, std::string name )
 {
 	ColumnConstraint constraint( ConstraintTypes::UNIQUE, name );
 	constraint.conflict_clause = conflict_clause;
 	return constraint;
 }
-
 
 ColumnConstraint ColumnConstraint::make_check( Expression expression, std::string name )
 {
@@ -215,6 +163,13 @@ std::string ColumnConstraint::get_sql() const
 	return ret;
 }
 
+/**
+ * https://sqlite.org/syntax/column-def.html
+ */
+ColumnDef::ColumnDef( std::string name, SQLiteTypes type ) : m_name( name ), m_type(type)
+{
+}
+
 std::string ColumnDef::get_sql() const
 {
 	if( m_name.empty() )
@@ -231,6 +186,9 @@ std::string ColumnDef::get_sql() const
 	return sql;
 }
 
+/**
+ * https://sqlite.org/syntax/table-constraint.html
+ */
 // Factory constructors
 TableConstraint TableConstraint::make_primary( IndexedColumn column, ConflictClause::ResolutionType conflict_clause, std::string name )
 {
@@ -307,12 +265,9 @@ std::string TableConstraint::get_sql() const
 	return ret;
 }
 
-/** Create tables in a database
-
-	create-table-statement   ::= CREATE [TEMP | TEMPORARY] TABLE [IF NOT EXISTS] [schema-name .] table-name
-									( column-def [, column-def]* [, table-constraint]* ) |
-									AS select-statement
-*/
+/**
+ * https://sqlite.org/lang_createtable.html
+ */
 CreateTableStatement::CreateTableStatement( std::string table_name, std::string schema_name )
 	: SQLiteStatement( ), m_table_name(table_name), m_schema_name(schema_name)
 {
@@ -368,11 +323,9 @@ std::string CreateTableStatement::to_sql() const
 	return ret;
 }
 
-/** Create indices in a database
-
-	create-index-statement   ::= CREATE [UNIQUE] INDEX [IF NOT EXIST] [database-name .] index-name ON table-name
-									( indexed-column [, indexed-column]* )
-*/
+/**
+ * https://sqlite.org/lang_createindex.html
+ */
 CreateIndexStatement::CreateIndexStatement(std::string index_name, std::string table_name, std::string schema_name)
 	: SQLiteStatement( ), m_index_name(index_name), m_schema_name(schema_name), m_table_name(table_name)
 {
@@ -422,11 +375,9 @@ std::string CreateIndexStatement::to_sql() const
 	return ret + ';';
 }
 
-
-/** Create views in a database
-
-	create-view-statement    ::= CREATE [TEMP | TEMPORARY] VIEW [IF NOT EXISTS] [database-name .] view-name AS select-statement
-*/
+/**
+ * https://sqlite.org/lang_createview.html
+ */
 CreateViewStatement::CreateViewStatement( std::string view_name, const SelectStatement& select, std::string schema_name )
 	: SQLiteStatement( ), m_view_name(view_name), m_schema_name(schema_name), m_select_stmt(select)
 {
@@ -457,15 +408,9 @@ std::string CreateViewStatement::to_sql() const
 	return 	ret + m_view_name + " as " + m_select_stmt.get_sql() + ';';
 }
 
-/** Create triggers in a database
-
-	create-trigger-statement ::= CREATE [TEMP | TEMPORARY] TRIGGER [IF NOT EXISTS] [database-name .] trigger-name [ BEFORE | AFTER | INSTEAD OF ]
-					{ DELETE | INSERT | UPDATE OF column-name [, column-name]* } ON table-name [FOR EACH ROW] [WHEN expr]
-					BEGIN
-						insert-statement | delete-statement | select-statement | update-statement ;
-						[insert-statement | delete-statement | select-statement | update-statement ;]*
-					END
-*/
+/**
+ * https://sqlite.org/lang_createtrigger.html
+ */
 CreateTriggerStatement::CreateTriggerStatement( std::string trigger_name, eTriggerSignals signal, std::string table_name, std::string schema_name )
 	: SQLiteStatement( ), m_trigger_name(trigger_name), m_schema_name(schema_name), m_signal( signal), m_table_name( table_name )
 {
@@ -521,7 +466,9 @@ std::string CreateTriggerStatement::to_sql() const
 	return ret;
 }
 
-
+/**
+ * https://sqlite.org/lang_savepoint.html
+ */
 std::string SetSavepointTrans::get_traits_sql() const
 {
 	if( m_savepoint_name.empty() )
@@ -530,6 +477,9 @@ std::string SetSavepointTrans::get_traits_sql() const
 	return std::string( "SAVEPOINT " ) + m_savepoint_name + ';';
 }
 
+/**
+ * https://sqlite.org/lang_savepoint.html
+ */
 std::string UnsetSavepointTrans::get_traits_sql() const
 {
 	if( m_savepoint_name.empty() )
@@ -538,6 +488,9 @@ std::string UnsetSavepointTrans::get_traits_sql() const
 	return std::string( "RELEASE " ) + m_savepoint_name + ';';
 }
 
+/**
+ * https://sqlite.org/lang_transaction.html
+ */
 std::string RollbackTrans::get_traits_sql() const
 {
 	std::string statement("ROLLBACK TRANSACTION");
@@ -548,10 +501,3 @@ std::string RollbackTrans::get_traits_sql() const
 
 	return statement;
 }
-
-/* explicit instantiations */
-// template class DropStatement<DropTable>;
-// template class DropStatement<DropIndex>;
-// template class DropStatement<DropView>;
-// template class DropStatement<DropTrigger>;
-
