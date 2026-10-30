@@ -17,6 +17,6 @@
 # MA 02110-1301, USA.
 #
 
-add_subdirectory(src)
-add_subdirectory(test)
-add_subdirectory(docs)
+add_subdirectory(SQLiteAccess)
+add_subdirectory(SQLiteBuilder)
+add_subdirectory(SQLiteScoop)

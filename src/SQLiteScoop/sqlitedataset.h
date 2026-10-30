@@ -37,10 +37,10 @@ public:
     bool create_table( bool overwrite = true, bool tempory = false );
 
     // CRUD operations
-    bool record_create();
-	int select_records();
-    int record_update();
-    int record_delete();
+    bool create_record();
+	int retrieve_records();
+    int update_record();
+    int delete_record();
 
 protected:
 	/** Protected constructor. Only derived classes are allowed to be instances */

@@ -17,7 +17,13 @@
 # MA 02110-1301, USA.
 #
 
-add_subdirectory(src)
-add_subdirectory(test)
-add_subdirectory(docs)
+find_package(Doxygen REQUIRED)
 
+add_custom_target(
+	sqlite_toolkit_docs
+
+    COMMAND ${DOXYGEN_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/doxyfile
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    COMMENT "Generating API documentation with Doxygen"
+    VERBATIM
+)

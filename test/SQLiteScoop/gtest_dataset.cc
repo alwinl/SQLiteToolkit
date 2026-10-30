@@ -67,7 +67,7 @@ private:
     virtual void process_record() {
 		std::stringstream sos;
 		display( sos );
-		EXPECT_EQ( std::string("I am John Doe and am 36 years old\n"), sos.str() );	// record_create should create one record
+		EXPECT_EQ( std::string("I am John Doe and am 36 years old\n"), sos.str() );	// create_record should create one record
 
     };
 
@@ -85,7 +85,7 @@ TEST( UnitSQLiteDataSet, InsertOperation )
 	// // lets try to insert a person:
 	people.set_person( "\"John\"", "\"Doe\"", 36 );
 
-	EXPECT_EQ( 1, people.record_create() );	// record_create should create one record
+	EXPECT_EQ( 1, people.create_record() );	// create_record should create one record
 
-	people.select_records();
+	people.retrieve_records();
 }

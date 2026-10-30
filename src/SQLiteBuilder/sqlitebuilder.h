@@ -690,14 +690,26 @@ typedef DropStatement<DropView>    DropViewStatement;
 typedef DropStatement<DropTrigger> DropTriggerStatement;
 
 /**
- * Creates all variants of transaction statements
+ * \defgroup transaction_statements Transaction Statements
+ * \brief SQLite transaction and savepoint statements.
  *
- * https://sqlite.org/lang_transaction.html
- * https://sqlite.org/lang_savepoint.html
+ * Provides strongly typed statement classes for starting, committing,
+ * releasing, and rolling back SQLite transactions and savepoints.
+ *
+ * Each public statement type is implemented using the
+ * TransactionStatement template and a corresponding policy type.
+ *
+ * SQLite reference:
+ * - https://sqlite.org/lang_transaction.html
+ * - https://sqlite.org/lang_savepoint.html
+ *
+ * @{
  */
 
+/** \cond INTERNAL */
+
 struct BeginTrans { std::string get_traits_sql() const { return std::string("BEGIN TRANSACTION;"); }; };
-struct DeferedTrans { std::string get_traits_sql() const { return std::string("BEGIN DEFERED TRANSACTION;"); }; };
+struct DeferredTrans { std::string get_traits_sql() const { return std::string("BEGIN DEFERRED TRANSACTION;"); }; };
 struct ImmediateTrans { std::string get_traits_sql() const { return std::string("BEGIN IMMEDIATE TRANSACTION;"); }; };
 struct ExclusiveTrans { std::string get_traits_sql() const { return std::string("BEGIN EXCLUSIVE TRANSACTION;"); }; };
 struct CommitTrans { std::string get_traits_sql() const { return std::string("COMMIT TRANSACTION;"); }; };
@@ -726,11 +738,19 @@ struct RollbackTrans
 	std::string m_savepoint_name;
 };
 
+/** \endcond */
+
 /**
- * https://sqlite.org/lang_transaction.html
+ * \brief Template implementing a transaction statement.
  *
- * This (template) class uses the above defined traits
- * to create all types of transaction statements
+ * \details
+ * Combines the common SQLiteStatement interface with a policy type
+ * that supplies the SQL text. Concrete public statement types are
+ * provided through aliases below.
+ *
+ * \tparam TransactionTraits Policy that generates the statement SQL.
+ *
+ * The policy must provide a get_traits_sql() member function.
  */
 template <typename TransactionTraits>
 class TransactionStatement : public SQLiteStatement, public TransactionTraits
@@ -738,19 +758,26 @@ class TransactionStatement : public SQLiteStatement, public TransactionTraits
 public:
 	TransactionStatement() : SQLiteStatement(), TransactionTraits( ) { };
 
+	/**
+     * \brief Sets the savepoint name.
+     * \param name Savepoint name.
+     * \return Reference to this statement for method chaining.
+     *
+     * Intended for statement policies that support savepoint names.
+     */
 	TransactionStatement& set_savepoint_name( std::string name ) { TransactionTraits::set_savepoint_name( name ); return *this; }
 
 protected:
 	std::string to_sql() const override { return TransactionTraits::get_traits_sql(); }
 };
 
-/// convenient typedefs
+typedef TransactionStatement<BeginTrans> 		BeginTransactionStatement;			/**< Creates a begin transacation statement: BEGIN TRANSACTION; */
+typedef TransactionStatement<DeferredTrans> 	DeferredTransactionStatement;		/**< Creates a deferred transacation statement: BEGIN DEFERRED TRANSACTION; */
+typedef TransactionStatement<ImmediateTrans> 	ImmediateTransactionStatement;		/**< Creates a immediate transacation statement: BEGIN IMMEDIATE TRANSACTION; */
+typedef TransactionStatement<ExclusiveTrans> 	ExclusiveTransactionStatement;		/**< Creates a exclusive transacation statement: BEGIN EXCLUSIVE TRANSACTION; */
+typedef TransactionStatement<CommitTrans> 		CommitTransactionStatement;			/**< Creates a commit transacation statement: COMMIT TRANSACTION; */
+typedef TransactionStatement<SetSavepointTrans> SavepointTransactionStatement;		/**< Creates a savepoint statement: SAVEPOINT {name}; */
+typedef TransactionStatement<UnsetSavepointTrans> ReleasepointTransactionStatement;	/**< Creates a release savepoint transacation statement: RELEASE SAVEPOINT {name}; */
+typedef TransactionStatement<RollbackTrans> 	RollbackTransactionStatement;		/**< Creates a rollback transacation statement: ROLLBACK TRANSACTION; */
 
-typedef TransactionStatement<BeginTrans> 		BeginTransactionStatement;
-typedef TransactionStatement<DeferedTrans> 		DeferedTransactionStatement;
-typedef TransactionStatement<ImmediateTrans> 	ImmediateTransactionStatement;
-typedef TransactionStatement<ExclusiveTrans> 	ExclusiveTransactionStatement;
-typedef TransactionStatement<CommitTrans> 		CommitTransactionStatement;
-typedef TransactionStatement<SetSavepointTrans> SavepointTransactionStatement;
-typedef TransactionStatement<UnsetSavepointTrans> ReleasepointTransactionStatement;
-typedef TransactionStatement<RollbackTrans> 	RollbackTransactionStatement;
+/** @} */

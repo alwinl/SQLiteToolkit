@@ -16,7 +16,7 @@ abstract class SQLiteStatement
 {
 	+get_sql() : std::string
 
-	{abstract} -to_string() : std::string
+	{abstract} -to_sql() : std::string
 }
 
 ' Concrete SQL statement from string
@@ -24,7 +24,7 @@ class SQLiteStatementString extends SQLiteStatement {
   -statement : std::string
   +SQLiteStatementString(init: std::string)
 
-  -to_string() : std::string <<override>>
+  -to_sql() : std::string <<override>>
 }
 
 ' Compiled statement wrapper

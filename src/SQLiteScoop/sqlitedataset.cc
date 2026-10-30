@@ -56,7 +56,7 @@ bool SQLiteDataSet::create_table( bool overwrite, bool temporary )
 
 
 
-bool SQLiteDataSet::record_create()
+bool SQLiteDataSet::create_record()
 {
 	InsertStatement insert_stmt( table_name );
 
@@ -71,7 +71,7 @@ bool SQLiteDataSet::record_create()
 	return (compiled.get_affected_records() == 1);
 }
 
-int SQLiteDataSet::select_records()
+int SQLiteDataSet::retrieve_records()
 {
 	SimpleSelectStatement stmt( table_name );
 
@@ -91,7 +91,7 @@ int SQLiteDataSet::select_records()
 	return 0;
 }
 
-int SQLiteDataSet::record_update()
+int SQLiteDataSet::update_record()
 {
 	UpdateStatement update_stmt( table_name );
 
@@ -113,7 +113,7 @@ int SQLiteDataSet::record_update()
 	return compiled.get_affected_records();
 }
 
-int SQLiteDataSet::record_delete()
+int SQLiteDataSet::delete_record()
 {
 	/* idea: start transaction here, run through all resolvers.
 		If any resolver returns false, rollback transaction, else commit

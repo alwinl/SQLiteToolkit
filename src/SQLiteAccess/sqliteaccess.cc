@@ -427,7 +427,7 @@ unsigned long SQLiteCompiledStatement::SQLiteCompiledStatementImpl::get_insert_i
 	return sqlite3_last_insert_rowid( sqlite3_db_handle( statement.get() ) );
 }
 
-/**
+/*
 	@file sqliteaccess.cc	layer 1 access to a sqlite3 database.
 
 	@mainpage

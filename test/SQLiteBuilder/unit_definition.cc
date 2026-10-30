@@ -56,7 +56,7 @@ TEST( DropStatements, remove_the_exists_qualifier )
 TEST( TransactionStatements, make_correct_default_statements )
 {
 	EXPECT_EQ( std::string("BEGIN TRANSACTION;"), BeginTransactionStatement().get_sql()  );
-	EXPECT_EQ( std::string("BEGIN DEFERED TRANSACTION;"), DeferedTransactionStatement().get_sql() );
+	EXPECT_EQ( std::string("BEGIN DEFERED TRANSACTION;"), DeferredTransactionStatement().get_sql() );
 	EXPECT_EQ( std::string("BEGIN IMMEDIATE TRANSACTION;"), ImmediateTransactionStatement().get_sql() );
 	EXPECT_EQ( std::string("BEGIN EXCLUSIVE TRANSACTION;"),  ExclusiveTransactionStatement().get_sql() );
 	EXPECT_EQ( std::string("COMMIT TRANSACTION;"), CommitTransactionStatement().get_sql() );

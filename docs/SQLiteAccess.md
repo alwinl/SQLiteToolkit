@@ -1,8 +1,8 @@
 # SQLiteAccess
 
-SQLiteAccess is a toolkit to access SQLite databases. This toolkit comprises three main classes, a utility class and a minor class.
+## Overview
 
-### Overview
+SQLiteAccess is the lowest layer in the stack. This layer comprises three main classes, a utility class and a minor class.
 
 The three main classes are:
 
@@ -18,15 +18,7 @@ The minor class is:
 
 - SQLiteStatementString. This class is both an example of how to derive from SQLiteStatement and to be used as a generic tool to create statement
 
-### Building
-
-### Dependencies
-
-### Clone the Repo
-
-### Build
-
-### Workflow
+## Workflow
 
 - Create a database (connection) by instantiating an object of type SQLiteConnection.
 - Either
@@ -35,21 +27,3 @@ The minor class is:
 - Call the step function of the returned SQLiteCompiledStatement to execute.
 
 There are two types of interaction you would have with a database. You eitherAction statements (insert, update and delete type statements)
-
-### Features
-
-### Roadmap
-
-#### ✔ Done
-
-#### 🔜 In Progress
-
-#### 🚀 Future Ideas
-
-### Contributing
-
-Pull requests are welcome — especially for patterns, UX improvements, or new tools.
-
-### License
-
-**SQLiteAccess** is licensed under the GPL Licence, see [LICENSE.txt](LICENSE.txt) for more information.

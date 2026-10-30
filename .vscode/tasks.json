@@ -1,0 +1,14 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Open current Doxyfile in Doxywizard",
+			"type": "process",
+			"command": "doxywizard",
+			"args": [
+				"${file}"
+			],
+			"problemMatcher": []
+		}
+	]
+}
