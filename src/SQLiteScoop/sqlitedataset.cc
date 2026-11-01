@@ -73,7 +73,7 @@ bool SQLiteDataSet::create_record()
 
 int SQLiteDataSet::retrieve_records()
 {
-	SimpleSelectStatement stmt( table_name );
+	SelectStatement stmt( table_name );
 
 	for( SQLiteResolver * im : resolvers )
 		im->write( stmt );

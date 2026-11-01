@@ -190,82 +190,159 @@ extern Expression EXPR_TIMESTAMP;
 
 /* CRUD Section */
 
-class SelectStatement;
+// class SelectStatement;
 
-class SingleSource
+// class SingleSource
+// {
+// public:
+// 	SingleSource( std::string table_name, std::string schema_name = "" );
+// 	SingleSource( SelectStatement& stmt );
+
+// 	SingleSource& setAlias( std::string alias ) { m_alias = alias; return *this; };
+
+
+// 	SingleSource& indexBy( std::string index_name );
+
+// 	operator std::string() { return to_sql(); };
+
+// protected:
+// 	std::string	m_table_name;
+// 	std::string m_schema_name;
+// 	std::string	m_alias;
+
+// 	std::string	m_index_name;
+// 	std::string	m_select_stmt;
+
+// 	std::string to_sql() const;
+
+// 	friend class SingleJoinSource;
+// };
+
+// class SingleJoinSource
+// {
+// public:
+// 	typedef enum { INNER_JOIN, CROSS_JOIN, LEFT_JOIN, OUTER_JOIN, LEFT_OUTER_JOIN, } eJoinOperation;
+// 	static std::vector<std::string> JoinOpStrings;
+
+// 	SingleJoinSource( SingleSource& aSource, eJoinOperation operation = CROSS_JOIN );
+
+// 	SingleJoinSource& AddConstraint( Expression anExpression );
+// 	SingleJoinSource& AddConstraint( std::vector<std::string> columnNames );
+
+// 	std::string get_sql() const { return to_sql(); }
+// 	operator std::string() { return to_sql(); };
+
+// protected:
+// 	eJoinOperation				join_op;
+// 	SingleSource				source;
+// 	std::string					expr;
+// 	std::vector<std::string>	column_names;
+
+// 	std::string to_sql() const;
+// };
+
+// class SelectCore
+// {
+// public:
+// 	SelectCore( SingleSource aSingleSource );
+
+// 	SelectCore& addOrderingTerm( Expression anExpression, bool isAscending = true, std::string coll_name = "" );
+
+// 	SelectCore& add( SingleJoinSource newJoinSource );
+
+// 	SelectCore& addColumn( std::string aColumn = "*", std::string aTable = "" );
+// 	SelectCore& addColumn( Expression anExpression, std::string anAlias = "" );
+
+// 	SelectCore& addWhere( Expression filter );
+// 	SelectCore& addHaving( Expression filter );
+
+// 	operator std::string() const { return to_sql(); };
+
+// protected:
+// 	std::vector<std::string> columns;
+
+// 	std::string single_source;
+// 	std::vector<SingleJoinSource> joinsources;
+
+// 	std::vector<std::string> order_terms;
+// 	Expression having_expr;
+
+// 	Expression where_expr;
+
+// 	std::string to_sql() const;
+// };
+
+class ResultColumn
 {
 public:
-	SingleSource( std::string table_name, std::string database_name = "" );
-	SingleSource( SelectStatement& stmt );
+	ResultColumn( const std::string& table_name = "" ) : m_table_name( table_name ) {}
+	ResultColumn( const Expression& expression, const std::string& alias ) : m_expression(expression), m_alias( alias ) {}
 
-	SingleSource& setAlias( std::string alias_name );
-	SingleSource& indexBy( std::string index_name );
+	std::string get_sql() const {
 
-	operator std::string() { return to_sql(); };
+		std::string ret;
 
-protected:
-	std::string	m_table_name;
-	std::string	m_index_name;
-	std::string	m_alias_name;
-	std::string	m_select_stmt;
+		if( m_expression.has_value() ) {
+			ret += m_expression->to_sql();
+			if( !m_alias.empty() )
+				ret += " AS " + m_alias;
+		} else {
+			if( !m_table_name.empty() )
+				ret += m_table_name + '.';
+			ret += '*';
+		}
+		return ret;
+	}
 
-	std::string to_sql() const;
-
-	friend class SingleJoinSource;
+private:
+	std::optional<Expression> m_expression;
+	std::string m_alias;
+	std::string m_table_name;
 };
 
-class SingleJoinSource
+class FromSource
 {
 public:
-	typedef enum { INNER_JOIN, CROSS_JOIN, LEFT_JOIN, OUTER_JOIN, LEFT_OUTER_JOIN, } eJoinOperation;
-	static std::vector<std::string> JoinOpStrings;
+	FromSource( std::string table_name, std::string schema_name = "", std::string alias = "", std::string index = "" )
+		: m_table_name(table_name), m_schema_name(schema_name), m_alias( alias ), m_index_name( index )
+	{
+		if( m_table_name.empty() )
+			throw StatementError( "From source invalid without table name" );
 
-	SingleJoinSource( SingleSource& aSource, eJoinOperation operation = CROSS_JOIN );
+		if( m_table_name.substr(0, 7) == "sqlite_" )
+			throw StatementError( "table name is not allowed to start with \"sqlite_\"" );
 
-	SingleJoinSource& AddConstraint( Expression anExpression );
-	SingleJoinSource& AddConstraint( std::vector<std::string> columnNames );
+		// We are not suppporting attached databases yet, so schema_name is only allowed to be "temp"
+		// or "main". No schema name means main database.
+		if( !schema_name.empty() && schema_name != "main" && schema_name != "temp" )
+			throw StatementError( "Attached databases are currently not supported" );
+	};
 
-	std::string get_sql() const { return to_sql(); }
-	operator std::string() { return to_sql(); };
+	FromSource& setAlias( std::string alias ) { m_alias = alias; return *this; };
+	FromSource& setIndexName( std::string index ) { m_index_name = index; return *this; };
 
-protected:
-	eJoinOperation				join_op;
-	SingleSource				source;
-	std::string					expr;
-	std::vector<std::string>	column_names;
+	std::string get_sql() const
+	{
+		std::string ret;
 
-	std::string to_sql() const;
-};
+		if( !m_schema_name.empty() )
+			ret += m_schema_name + ".";
 
-class SelectCore
-{
-public:
-	SelectCore( SingleSource aSingleSource );
+		ret += m_table_name;
+		if( !m_alias.empty() )
+			ret += " AS " + m_alias;
 
-	SelectCore& addOrderingTerm( Expression anExpression, bool isAscending = true, std::string coll_name = "" );
+		if( !m_index_name.empty() )
+			ret += " INDEXED BY " + m_index_name;
 
-	SelectCore& add( SingleJoinSource newJoinSource );
+		return ret;
+	}
 
-	SelectCore& addColumn( std::string aColumn = "*", std::string aTable = "" );
-	SelectCore& addColumn( Expression anExpression, std::string anAlias = "" );
-
-	SelectCore& addWhere( Expression filter );
-	SelectCore& addHaving( Expression filter );
-
-	operator std::string() const { return to_sql(); };
-
-protected:
-	std::vector<std::string> columns;
-
-	std::string single_source;
-	std::vector<SingleJoinSource> joinsources;
-
-	std::vector<std::string> order_terms;
-	Expression having_expr;
-
-	Expression where_expr;
-
-	std::string to_sql() const;
+private:
+	std::string m_table_name;
+	std::string m_schema_name;
+	std::string m_alias;
+	std::string m_index_name;
 };
 
 /**
@@ -274,56 +351,92 @@ protected:
 class SelectStatement :  public SQLiteStatement
 {
 public:
-	typedef enum { UNION, UNIONALL, INTERSECT, EXCEPT } eCombineOperation;
-	static std::vector<std::string> CombineOpStrings;
+	SelectStatement( std::string table_name, std::string schema_name = "", std::string alias = "", std::string index = "" )
+		:SQLiteStatement()
+	{
+		from_sources.emplace_back( FromSource(table_name, schema_name, alias, index ) );
+	}
 
-	SelectStatement( SelectCore theCore );
+	SelectStatement& add_column( const ResultColumn& column ) { result_columns.push_back( column ); return *this; }
+	// SelectStatement& add_join( const FromSource& column ) { result_columns.push_back( column ); return *this; }
 
-	SelectStatement& add( SelectCore newCore, eCombineOperation operation );
+	// typedef enum { UNION, UNIONALL, INTERSECT, EXCEPT } eCombineOperation;
+	// static std::vector<std::string> CombineOpStrings;
 
-	SelectStatement& addOrderingTerm( Expression anExpression, bool isAscending = true, std::string coll_name = "" );
-	SelectStatement& add( int limit, int offset = 0 );
+	// SelectStatement( SelectCore theCore );
+
+	// SelectStatement& add( SelectCore newCore, eCombineOperation operation );
+
+	// SelectStatement& addOrderingTerm( Expression anExpression, bool isAscending = true, std::string coll_name = "" );
+	// SelectStatement& add( int limit, int offset = 0 );
 
 protected:
-	SelectCore base_core;
-	std::vector< std::pair<SelectCore,eCombineOperation> > additional_cores;
-	std::vector<std::string> order_terms;
-	std::pair<int,int> limits;
+	// SelectCore base_core;
+	// std::vector< std::pair<SelectCore,eCombineOperation> > additional_cores;
+	// std::vector<std::string> order_terms;
+	// std::pair<int,int> limits;
 
-	virtual std::string to_sql() const;
+	std::vector<ResultColumn> result_columns;
+	bool unique_only = false;
+	std::vector<FromSource> from_sources;
+
+
+	std::string to_sql() const override
+	{
+		std::string ret{ "SELECT " };
+
+		if( unique_only )
+			ret += "DISTINCT ";
+
+		if( result_columns.empty() )
+			ret += "*";
+		else
+			ret += std::accumulate( std::next(result_columns.begin()), result_columns.end(), result_columns[0].get_sql(),
+				[]( std::string collector, const ResultColumn& column ){ return std::move(collector) + ", " + column.get_sql(); });
+
+		ret += " FROM ";
+
+		ret += std::accumulate( std::next( from_sources.begin()), from_sources.end(), from_sources[0].get_sql(),
+				[]( std::string collector, const FromSource& source )
+				{
+					return std::move( collector ) + join_op + source.get_sql() + join_constraint;
+				});
+
+		return ret;
+	};
 };
 
-class SimpleSelectStatement : public SQLiteStatement
-{
-public:
-	SimpleSelectStatement( std::string table_name, std::string database_name = "", std::string table_alias = "" );
+// class SimpleSelectStatement : public SQLiteStatement
+// {
+// public:
+// 	SimpleSelectStatement( std::string table_name, std::string database_name = "", std::string table_alias = "" );
 
-	SimpleSelectStatement& addColumn( Expression anExpression, std::string anAlias = "" );
+// 	SimpleSelectStatement& addColumn( Expression anExpression, std::string anAlias = "" );
 
-	SimpleSelectStatement& addWhere( Expression filter );
+// 	SimpleSelectStatement& addWhere( Expression filter );
 
-	SimpleSelectStatement& addGroup( Expression group_expr );
-	SimpleSelectStatement& addHaving( Expression filter );
+// 	SimpleSelectStatement& addGroup( Expression group_expr );
+// 	SimpleSelectStatement& addHaving( Expression filter );
 
-	SimpleSelectStatement& addOrderingTerm( Expression anExpression, bool isAscending = true, std::string coll_name = "" );
-	SimpleSelectStatement& addLimit( int limit, int offset = 0 );
+// 	SimpleSelectStatement& addOrderingTerm( Expression anExpression, bool isAscending = true, std::string coll_name = "" );
+// 	SimpleSelectStatement& addLimit( int limit, int offset = 0 );
 
-private:
-	std::string	m_table_name;
-	std::string	m_index_name;
-	std::string	m_alias_name;
+// private:
+// 	std::string	m_table_name;
+// 	std::string	m_index_name;
+// 	std::string	m_alias_name;
 
-	std::vector<std::string> columns;
+// 	std::vector<std::string> columns;
 
-	Expression where_expr;
-	std::vector<std::string> group_terms;
-	Expression having_expr;
+// 	Expression where_expr;
+// 	std::vector<std::string> group_terms;
+// 	Expression having_expr;
 
-	std::vector<std::string> ordering_terms;
-	std::pair<int,int> limits;
+// 	std::vector<std::string> ordering_terms;
+// 	std::pair<int,int> limits;
 
-	virtual std::string to_sql() const;
-};
+// 	virtual std::string to_sql() const;
+// };
 
 /**
  *  Builds an insert statement

@@ -477,9 +477,6 @@ std::string SetSavepointTrans::get_traits_sql() const
 	return std::string( "SAVEPOINT " ) + m_savepoint_name + ';';
 }
 
-/**
- * https://sqlite.org/lang_savepoint.html
- */
 std::string UnsetSavepointTrans::get_traits_sql() const
 {
 	if( m_savepoint_name.empty() )
@@ -488,9 +485,6 @@ std::string UnsetSavepointTrans::get_traits_sql() const
 	return std::string( "RELEASE " ) + m_savepoint_name + ';';
 }
 
-/**
- * https://sqlite.org/lang_transaction.html
- */
 std::string RollbackTrans::get_traits_sql() const
 {
 	std::string statement("ROLLBACK TRANSACTION");
