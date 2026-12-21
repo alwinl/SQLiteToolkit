@@ -28,7 +28,7 @@ class SQLiteCompiledStatement;
 
 class InsertStatement;
 class SelectStatement;
-class SimpleSelectStatement;
+// class SimpleSelectStatement;
 class UpdateStatement;
 class DeleteStatement;
 
@@ -62,7 +62,7 @@ public:
 
     virtual int write( InsertStatement& statement ) = 0;
     virtual int write( SelectStatement& statement ) = 0;
-    virtual int write( SimpleSelectStatement& statement ) = 0;
+    // virtual int write( SimpleSelectStatement& statement ) = 0;
     virtual int write( UpdateStatement& statement ) = 0;
     virtual int write( DeleteStatement& statement ) = 0;
 
@@ -82,7 +82,7 @@ public:
 
     virtual int write( InsertStatement& statement );
     virtual int write( SelectStatement& statement );
-    virtual int write( SimpleSelectStatement& statement );
+    // virtual int write( SimpleSelectStatement& statement );
     virtual int write( UpdateStatement& statement );
     virtual int write( DeleteStatement& statement );
 
@@ -102,7 +102,7 @@ public:
 
     virtual int write( InsertStatement& statement );
     virtual int write( SelectStatement& statement );
-    virtual int write( SimpleSelectStatement& statement );
+    // virtual int write( SimpleSelectStatement& statement );
     virtual int write( UpdateStatement& statement );
     virtual int write( DeleteStatement& statement );
 

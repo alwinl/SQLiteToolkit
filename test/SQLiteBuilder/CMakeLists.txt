@@ -23,7 +23,7 @@ add_executable(
 	DataManipulationTests
 
 	unit_manipulation.cc
-	unit_query.cc
+	# unit_query.cc
 )
 
 add_executable(

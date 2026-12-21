@@ -60,56 +60,54 @@ std::string IndexedColumn::get_sql() const
 /**
  * https://sqlite.org/syntax/column-constraint.html
  */
-ColumnConstraint ColumnConstraint::make_primary( ConflictClause::ResolutionType conflict_clause, std::string name )
+ColumnConstraint ColumnConstraint::make_primary( std::string name )
 {
-	ColumnConstraint constraint( ConstraintTypes::PRIMARY, name );
-	constraint.conflict_clause = conflict_clause;
+	ColumnConstraint constraint( name, ConstraintTypes::PRIMARY );
 	return constraint;
 }
 
-ColumnConstraint ColumnConstraint::make_notnull( ConflictClause::ResolutionType conflict_clause, std::string name )
+ColumnConstraint ColumnConstraint::make_notnull( std::string name )
 {
-	ColumnConstraint constraint( ConstraintTypes::NOTNULL, name );
+	ColumnConstraint constraint( name, ConstraintTypes::NOTNULL );
 	return constraint;
 }
 
-ColumnConstraint ColumnConstraint::make_unique( ConflictClause::ResolutionType conflict_clause, std::string name )
+ColumnConstraint ColumnConstraint::make_unique( std::string name )
 {
-	ColumnConstraint constraint( ConstraintTypes::UNIQUE, name );
-	constraint.conflict_clause = conflict_clause;
+	ColumnConstraint constraint( name, ConstraintTypes::UNIQUE );
 	return constraint;
 }
 
 ColumnConstraint ColumnConstraint::make_check( Expression expression, std::string name )
 {
-	ColumnConstraint constraint( ConstraintTypes::CHECK, name );
+	ColumnConstraint constraint( name, ConstraintTypes::CHECK );
 	constraint.expression = expression;
 	return constraint;
 }
 
 ColumnConstraint ColumnConstraint::make_default( Expression expression, std::string name )
 {
-	ColumnConstraint constraint( ConstraintTypes::DEFAULT, name );
+	ColumnConstraint constraint( name, ConstraintTypes::DEFAULT );
 	constraint.expression = expression;
 	return constraint;
 }
 
 ColumnConstraint ColumnConstraint::make_collate( std::string collate_name, std::string name )
 {
-	ColumnConstraint constraint( ConstraintTypes::COLLATE, name );
+	ColumnConstraint constraint( name, ConstraintTypes::COLLATE );
 	constraint.collate_name = collate_name;
 	return constraint;
 }
 
 ColumnConstraint ColumnConstraint::make_foreign_key( std::string name )
 {
-	ColumnConstraint constraint( ConstraintTypes::FOREIGN, name );
+	ColumnConstraint constraint( name, ConstraintTypes::FOREIGN );
 	return constraint;
 }
 
 ColumnConstraint ColumnConstraint::make_generated( Expression expression, std::string name )
 {
-	ColumnConstraint constraint( ConstraintTypes::GENERATED, name );
+	ColumnConstraint constraint( name, ConstraintTypes::GENERATED );
 	constraint.expression = expression;
 	return constraint;
 }

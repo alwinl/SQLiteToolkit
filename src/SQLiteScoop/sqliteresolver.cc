@@ -30,7 +30,7 @@ int SQLiteIntResolver::write( CreateTableStatement& statement ) { statement.addC
 
 int SQLiteIntResolver::write( InsertStatement& statement ) { statement.addAssignment( std::make_pair( column_name, Expression( *value ) ) ); return 0; }
 int SQLiteIntResolver::write( SelectStatement& statement ) { return 1; }
-int SQLiteIntResolver::write( SimpleSelectStatement& statement ) { statement.addColumn( column_name ); return 0;  }
+// int SQLiteIntResolver::write( SimpleSelectStatement& statement ) { statement.addColumn( column_name ); return 0;  }
 int SQLiteIntResolver::write( UpdateStatement& statement ) { statement.addAssignment( std::make_pair( column_name, Expression( *value ) ) ); return 0; }
 int SQLiteIntResolver::write( DeleteStatement& statement ) { return 0; }
 
@@ -42,7 +42,7 @@ int SQLiteStringResolver::write( CreateTableStatement& statement ) { statement.a
 
 int SQLiteStringResolver::write( InsertStatement& statement ) { statement.addAssignment( std::make_pair( column_name, Expression( *value ) ) ); return 0; }
 int SQLiteStringResolver::write( SelectStatement& statement ) { return 1; }
-int SQLiteStringResolver::write( SimpleSelectStatement& statement ) {  statement.addColumn( column_name ); return 0; }
+// int SQLiteStringResolver::write( SimpleSelectStatement& statement ) {  statement.addColumn( column_name ); return 0; }
 int SQLiteStringResolver::write( UpdateStatement& statement ) { statement.addAssignment( std::make_pair(column_name, Expression( *value ) ) ); return 0; }
 int SQLiteStringResolver::write( DeleteStatement& statement ) { return 0; }
 

@@ -399,7 +399,7 @@ protected:
 		ret += std::accumulate( std::next( from_sources.begin()), from_sources.end(), from_sources[0].get_sql(),
 				[]( std::string collector, const FromSource& source )
 				{
-					return std::move( collector ) + join_op + source.get_sql() + join_constraint;
+					return std::move( collector ) /*+ join_op*/ + source.get_sql() /*+ join_constraint*/;
 				});
 
 		return ret;
@@ -540,9 +540,9 @@ class ColumnConstraint
 public:
 	enum class ConstraintTypes { PRIMARY, NOTNULL, UNIQUE, CHECK, DEFAULT, COLLATE, FOREIGN, GENERATED };
 
-	static ColumnConstraint make_primary( ConflictClause::ResolutionType conflict_clause = ConflictClause::ResolutionType::ABORT, std::string name = "");
-	static ColumnConstraint make_notnull( ConflictClause::ResolutionType conflict_clause = ConflictClause::ResolutionType::ABORT, std::string name = "");
-	static ColumnConstraint make_unique( ConflictClause::ResolutionType conflict_clause = ConflictClause::ResolutionType::ABORT, std::string name = "");
+	static ColumnConstraint make_primary( std::string name = "");
+	static ColumnConstraint make_notnull( std::string name = "");
+	static ColumnConstraint make_unique( std::string name = "");
 	static ColumnConstraint make_check( Expression expression, std::string name = "");
 	static ColumnConstraint make_default( Expression expression, std::string name = "");
 	static ColumnConstraint make_collate( std::string collate_name, std::string name = "");
@@ -552,6 +552,7 @@ public:
 	ColumnConstraint& setDescending( bool on ) { is_descending = on; return *this; }
 	ColumnConstraint& setAutoInc( bool on ) { is_autoinc = on; return *this; }
 	ColumnConstraint& setStored( bool on ) { is_stored = on; return *this; }
+	ColumnConstraint& setResolutionType( ConflictClause::ResolutionType type ) { conflict_clause = ConflictClause(type); return *this; }
 
 	std::string get_sql() const;
 
@@ -561,11 +562,11 @@ private:
 	bool is_descending = false;
 	bool is_autoinc = false;
 	bool is_stored = false;
-	ConflictClause conflict_clause;
+	ConflictClause conflict_clause = ConflictClause(ConflictClause::ResolutionType::ABORT);
 	Expression expression;
 	std::string collate_name;
 
-	ColumnConstraint( ConstraintTypes type, std::string name ) : name(name), type(type), conflict_clause(ConflictClause(ConflictClause::ResolutionType::ABORT) ) {}
+	ColumnConstraint( std::string name, ConstraintTypes type ) : name(name), type(type) {}
 };
 
 /**
