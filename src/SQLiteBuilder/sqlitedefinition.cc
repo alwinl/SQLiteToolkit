@@ -173,7 +173,7 @@ std::string ColumnDef::get_sql() const
 	if( m_name.empty() )
 		throw StatementError( "error invalid column" );
 
-	std::string sql = m_name + " " + m_type.get_sql();
+	std::string sql = "\"" + m_name + "\" " + m_type.get_sql();
 
 	if( ! m_constraints.empty() )
 		sql += std::accumulate( std::next( m_constraints.begin() ), m_constraints.end(), m_constraints[0].get_sql(),
@@ -204,14 +204,14 @@ TableConstraint TableConstraint::make_unique( IndexedColumn column, ConflictClau
 
 TableConstraint TableConstraint::make_check( Expression expression, std::string name )
 {
-	TableConstraint constraint( name, Type::CHECK, ConflictClause::ResolutionType::NONE );
+	TableConstraint constraint( name, Type::CHECK, ConflictClause::ResolutionType::RT_NONE );
 	constraint.expression = expression;
 	return constraint;
 }
 
 TableConstraint TableConstraint::make_foreign_key( std::string column, std::string name )
 {
-	TableConstraint constraint( name, Type::FOREIGN, ConflictClause::ResolutionType::NONE );
+	TableConstraint constraint( name, Type::FOREIGN, ConflictClause::ResolutionType::RT_NONE );
 	constraint.column_names.push_back( column );
 	return constraint;
 }
@@ -291,12 +291,14 @@ std::string CreateTableStatement::to_sql() const
 	if( ! m_is_overwrite )
 		ret += "if not exists ";
 
+	ret += "\"";
 	if( m_is_temp_db )
 		ret += "temp.";
 	else if( !m_schema_name.empty() )
 		ret += m_schema_name + ".";
 
 	ret += m_table_name;
+	ret += "\"";
 
 	if( m_select_stmt.has_value() )
 		ret += " as " + m_select_stmt->get_sql();	// the get_sql call already adds a ';'
@@ -424,6 +426,22 @@ CreateTriggerStatement::CreateTriggerStatement( std::string trigger_name, eTrigg
 		throw StatementError( "Attached databases are currently not supported" );
 }
 
+CreateTriggerStatement CreateTriggerStatement::DeleteTrigger( std::string trigger_name, std::string table_name, std::string schema_name )
+{
+	return CreateTriggerStatement( trigger_name, eTriggerSignals::TS_DELETE, table_name, schema_name );
+}
+
+CreateTriggerStatement CreateTriggerStatement::InsertTrigger( std::string trigger_name, std::string table_name, std::string schema_name )
+{
+	return CreateTriggerStatement( trigger_name, eTriggerSignals::TS_INSERT, table_name, schema_name );
+}
+
+CreateTriggerStatement CreateTriggerStatement::UpdateTrigger( std::string trigger_name, std::string table_name, std::string schema_name )
+{
+	return CreateTriggerStatement( trigger_name, eTriggerSignals::TS_UPDATE, table_name, schema_name );
+}
+
+
 std::string CreateTriggerStatement::to_sql() const
 {
 	if( m_statements.empty() )
@@ -443,7 +461,7 @@ std::string CreateTriggerStatement::to_sql() const
 
 	ret += whentype_strings.at(m_when) + signal_strings.at(m_signal);
 
-	if( m_signal == eTriggerSignals::UPDATE && !m_column_names.empty() ) {
+	if( m_signal == eTriggerSignals::TS_UPDATE && !m_column_names.empty() ) {
 		ret += " on "
 			+ std::accumulate( std::next( m_column_names.begin()), m_column_names.end(), m_column_names[0],
 				[](std::string collector, const std::string& item) { return std::move( collector) + ", " + item; }

@@ -33,12 +33,12 @@ TEST(SQLiteTypes, generate_correct_sql )
 
 TEST( ConflictClauses, generate_correct_sql )
 {
-	EXPECT_EQ( ConflictClause( ConflictClause::ResolutionType::NONE ).get_sql(), "" );
-	EXPECT_EQ( ConflictClause( ConflictClause::ResolutionType::ROLLBACK ).get_sql(), " on conflict rollback" );
-	EXPECT_EQ( ConflictClause( ConflictClause::ResolutionType::ABORT ).get_sql(), "" );
-	EXPECT_EQ( ConflictClause( ConflictClause::ResolutionType::FAIL ).get_sql(), " on conflict fail" );
-	EXPECT_EQ( ConflictClause( ConflictClause::ResolutionType::IGNORE ).get_sql(), " on conflict ignore" );
-	EXPECT_EQ( ConflictClause( ConflictClause::ResolutionType::REPLACE ).get_sql(), " on conflict replace");
+	EXPECT_EQ( ConflictClause( ConflictClause::ResolutionType::RT_NONE ).get_sql(), "" );
+	EXPECT_EQ( ConflictClause( ConflictClause::ResolutionType::RT_ROLLBACK ).get_sql(), " on conflict rollback" );
+	EXPECT_EQ( ConflictClause( ConflictClause::ResolutionType::RT_ABORT ).get_sql(), "" );
+	EXPECT_EQ( ConflictClause( ConflictClause::ResolutionType::RT_FAIL ).get_sql(), " on conflict fail" );
+	EXPECT_EQ( ConflictClause( ConflictClause::ResolutionType::RT_IGNORE ).get_sql(), " on conflict ignore" );
+	EXPECT_EQ( ConflictClause( ConflictClause::ResolutionType::RT_REPLACE ).get_sql(), " on conflict replace");
 }
 
 TEST(IndexedColumns, need_an_expression )
@@ -100,7 +100,7 @@ TEST( ColumnConstraints, can_construct )
 TEST( ColumnConstraints, can_manipulate_flags )
 {
 	ColumnConstraint primary_constraint = ColumnConstraint::make_primary( );
-	primary_constraint.setResolutionType( ConflictClause::ResolutionType::FAIL );
+	primary_constraint.setResolutionType( ConflictClause::ResolutionType::RT_FAIL );
 
 	EXPECT_EQ( primary_constraint.get_sql(), "primary key on conflict fail" );
 
@@ -122,8 +122,8 @@ TEST( TableConstraint, can_construct )
 
 TEST( TableConstraint, can_have_conflict_clause )
 {
-	TableConstraint primary_constraint = TableConstraint::make_primary( Expression("hello"), ConflictClause::ResolutionType::FAIL );
-	TableConstraint unique_constraint = TableConstraint::make_unique( Expression("hello"), ConflictClause::ResolutionType::REPLACE );
+	TableConstraint primary_constraint = TableConstraint::make_primary( Expression("hello"), ConflictClause::ResolutionType::RT_FAIL );
+	TableConstraint unique_constraint = TableConstraint::make_unique( Expression("hello"), ConflictClause::ResolutionType::RT_REPLACE );
 
 	EXPECT_EQ( primary_constraint.get_sql(), "primary key( hello ) on conflict fail" );
 	EXPECT_EQ( unique_constraint.get_sql(), "unique( hello ) on conflict replace" );
@@ -156,7 +156,7 @@ TEST( CreatorConstructors, without_a_name_will_throw )
 	EXPECT_THROW( CreateTableStatement(""), StatementError );
 	EXPECT_THROW( CreateIndexStatement("", ""), StatementError );
 	// EXPECT_THROW( CreateViewStatement("", SelectStatement(SelectCore(SingleSource("people")))), StatementError );
-	EXPECT_THROW( CreateTriggerStatement( "", CreateTriggerStatement::eTriggerSignals::DELETE, "" ), StatementError );
+	EXPECT_THROW( CreateTriggerStatement::DeleteTrigger( "", "" ), StatementError );
 }
 
 TEST( CreatorConstructors, starting_with_reserved_prefix_will_throw )
@@ -164,7 +164,7 @@ TEST( CreatorConstructors, starting_with_reserved_prefix_will_throw )
 	EXPECT_THROW( CreateTableStatement("sqlite_"), StatementError );
 	EXPECT_THROW( CreateIndexStatement("sqlite_", ""), StatementError );
 	// EXPECT_THROW( CreateViewStatement("sqlite_", SelectStatement(SelectCore(SingleSource("people")))), StatementError );
-	EXPECT_THROW( CreateTriggerStatement( "sqlite_", CreateTriggerStatement::eTriggerSignals::DELETE, "" ), StatementError );
+	EXPECT_THROW( CreateTriggerStatement::DeleteTrigger( "sqlite_", "" ), StatementError );
 }
 
 TEST( CreatorConstructors, with_invalid_schema_will_throw )
@@ -172,13 +172,13 @@ TEST( CreatorConstructors, with_invalid_schema_will_throw )
 	EXPECT_THROW( CreateTableStatement("people", "wrong"), StatementError );
 	EXPECT_THROW( CreateIndexStatement("person_index", "", "wrong"), StatementError );
 	// EXPECT_THROW( CreateViewStatement("person_view", SelectStatement(SelectCore(SingleSource("people", ""))), "wrong"), StatementError );
-	EXPECT_THROW( CreateTriggerStatement( "person_trigger", CreateTriggerStatement::eTriggerSignals::DELETE, "", "wrong" ), StatementError );
+	EXPECT_THROW( CreateTriggerStatement::DeleteTrigger( "person_trigger", "", "wrong" ), StatementError );
 }
 
 TEST( CreatorConstructors, index_and_trigger_creators_needs_a_table_name)
 {
 	EXPECT_NO_THROW( CreateIndexStatement("person_index", "people") );
-	EXPECT_NO_THROW( CreateTriggerStatement( "person_trigger", CreateTriggerStatement::eTriggerSignals::DELETE, "people" ) );
+	EXPECT_NO_THROW( CreateTriggerStatement::DeleteTrigger( "person_trigger", "people" ) );
 }
 
 TEST( CreatorConstructors, the_view_creator_needs_a_select_statement)
@@ -191,7 +191,7 @@ TEST( CreatorConstructors, with_a_name_will_succeed )
 	EXPECT_NO_THROW( CreateTableStatement("people") );
 	EXPECT_NO_THROW( CreateIndexStatement("person_index", "people") );
 	// EXPECT_NO_THROW( CreateViewStatement("person_view", SelectStatement(SelectCore(SingleSource("people")))) );
-	EXPECT_NO_THROW( CreateTriggerStatement( "person_trigger", CreateTriggerStatement::eTriggerSignals::DELETE, "people" ) );
+	EXPECT_NO_THROW( CreateTriggerStatement::DeleteTrigger( "person_trigger", "people" ) );
 }
 
 TEST( CreatorConstructors, with_temp_or_main_schemas_will_succeed )
@@ -199,12 +199,12 @@ TEST( CreatorConstructors, with_temp_or_main_schemas_will_succeed )
 	EXPECT_NO_THROW( CreateTableStatement("people", "temp") );
 	EXPECT_NO_THROW( CreateIndexStatement("person_index", "people", "temp") );
 	// EXPECT_NO_THROW( CreateViewStatement("person_view", SelectStatement(SelectCore(SingleSource("people"))), "temp") );
-	EXPECT_NO_THROW( CreateTriggerStatement( "person_trigger", CreateTriggerStatement::eTriggerSignals::DELETE, "people", "temp" ) );
+	EXPECT_NO_THROW( CreateTriggerStatement::DeleteTrigger( "person_trigger", "people", "temp" ) );
 
 	EXPECT_NO_THROW( CreateTableStatement("people", "main") );
 	EXPECT_NO_THROW( CreateIndexStatement("people_index", "people", "main") );
 	// EXPECT_NO_THROW( CreateViewStatement("person_view", SelectStatement(SelectCore(SingleSource("people"))), "main") );
-	EXPECT_NO_THROW( CreateTriggerStatement( "person_trigger", CreateTriggerStatement::eTriggerSignals::DELETE, "people", "main" ) );
+	EXPECT_NO_THROW( CreateTriggerStatement::DeleteTrigger( "person_trigger", "people", "main" ) );
 }
 
 TEST( CreateTableStatements, without_columns_or_select_will_throw )
@@ -218,7 +218,7 @@ TEST( CreateTableStatements, with_table_name_and_column_will_produce_sql )
 
 	statement.addColumn( ColumnDef( "lastname", SQLiteTypes::StorageTypes::TEXT ) );
 
-	EXPECT_EQ( statement.get_sql(), "create table people( lastname text );" );
+	EXPECT_EQ( statement.get_sql(), "create table \"people\"( \"lastname\" text );" );
 }
 
 TEST( CreateTableStatements, with_table_name_and_a_select_statement_will_produce_sql )
@@ -242,7 +242,7 @@ TEST( CreateTableStatements, with_multiple_columns_will_produce_sql )
 	statement.addColumn( ColumnDef( "age", SQLiteTypes::StorageTypes::INTEGER ) );
 	statement.addColumn( ColumnDef( "height", SQLiteTypes::StorageTypes::REAL ) );
 
-	EXPECT_EQ( statement.get_sql(), "create table people( firstname text, lastname text, age integer, height real );" );
+	EXPECT_EQ( statement.get_sql(), "create table \"people\"( \"firstname\" text, \"lastname\" text, \"age\" integer, \"height\" real );" );
 }
 
 TEST( CreateTableStatements, can_modify_flags )
@@ -251,16 +251,16 @@ TEST( CreateTableStatements, can_modify_flags )
 	statement.addColumn( ColumnDef( "lastname", SQLiteTypes::StorageTypes::TEXT ) );
 
 	statement.setTempory( true );
-	EXPECT_EQ( statement.get_sql(), "create table temp.people( lastname text );" );
+	EXPECT_EQ( statement.get_sql(), "create table \"temp.people\"( \"lastname\" text );" );
 
 	statement.setOverwrite( false );
-	EXPECT_EQ( statement.get_sql(), "create table if not exists temp.people( lastname text );" );
+	EXPECT_EQ( statement.get_sql(), "create table if not exists \"temp.people\"( \"lastname\" text );" );
 
 	statement.setTempory( false );
-	EXPECT_EQ( statement.get_sql(), "create table if not exists people( lastname text );" );
+	EXPECT_EQ( statement.get_sql(), "create table if not exists \"people\"( \"lastname\" text );" );
 
 	statement.setOverwrite( true );
-	EXPECT_EQ( statement.get_sql(), "create table people( lastname text );" );
+	EXPECT_EQ( statement.get_sql(), "create table \"people\"( \"lastname\" text );" );
 }
 
 TEST( CreateTableStatements, can_add_constraints )
@@ -275,6 +275,6 @@ TEST( CreateTableStatements, can_add_constraints )
 
 	statement.addConstraint( TableConstraint::make_check( Expression( "lastname") == Expression("\'Jones\'") ) );
 
-	EXPECT_EQ( statement.get_sql(), "create table people( firstname text, lastname text, age integer, height real, check( (lastname) == ('Jones') ) );" );
+	EXPECT_EQ( statement.get_sql(), "create table \"people\"( \"firstname\" text, \"lastname\" text, \"age\" integer, \"height\" real, check( (lastname) == ('Jones') ) );" );
 }
 

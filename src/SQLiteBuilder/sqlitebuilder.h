@@ -28,7 +28,7 @@ The base class SQLiteStatement is defined in sqliteacces.h
 Defines the following classes:
     Utility Class:	(implemented in sqilteexpression.cc)
 		StatementError
-		SQLiteTypes
+		SQLiteTypes		this and ConflictClause need to be simple functions
 		ConflictClause
 		eConflictResolution	(needs to go)
         Expression		A helper class used by statement classes
@@ -68,9 +68,9 @@ Defines the following classes:
 #include <vector>
 #include <utility>
 #include <unordered_map>
+#include <numeric>
 
 #include "sqliteaccess.h"
-#include <numeric>
 
 /**
  * Exception class for toolkit. Can become a base class for an
@@ -113,7 +113,7 @@ private:
 class ConflictClause
 {
 public:
-	enum class ResolutionType { NONE, ROLLBACK, ABORT, FAIL, IGNORE, REPLACE };
+	enum class ResolutionType { RT_NONE, RT_ROLLBACK, RT_ABORT, RT_FAIL, RT_IGNORE, RT_REPLACE };
 
 	ConflictClause( ResolutionType type ) : res_type( type ) {}
 
@@ -123,22 +123,22 @@ private:
 	ResolutionType res_type;
 
 	std::unordered_map<ResolutionType, std::string> sql {
-		{ ResolutionType::NONE, "" },
-		{ ResolutionType::ROLLBACK, " on conflict rollback" },
-		{ ResolutionType::ABORT, "" },
-		{ ResolutionType::FAIL, " on conflict fail" },
-		{ ResolutionType::IGNORE, " on conflict ignore" },
-		{ ResolutionType::REPLACE, " on conflict replace" }
+		{ ResolutionType::RT_NONE, "" },
+		{ ResolutionType::RT_ROLLBACK, " on conflict rollback" },
+		{ ResolutionType::RT_ABORT, "" },
+		{ ResolutionType::RT_FAIL, " on conflict fail" },
+		{ ResolutionType::RT_IGNORE, " on conflict ignore" },
+		{ ResolutionType::RT_REPLACE, " on conflict replace" }
 	};
 };
 
 enum  eConflictResolution
 {
-	ABORT,
-	ROLLBACK,
-	REPLACE,
-	FAIL,
-	IGNORE
+	CR_ABORT,
+	CR_ROLLBACK,
+	CR_REPLACE,
+	CR_FAIL,
+	CR_IGNORE
 };
 
 
@@ -562,7 +562,7 @@ private:
 	bool is_descending = false;
 	bool is_autoinc = false;
 	bool is_stored = false;
-	ConflictClause conflict_clause = ConflictClause(ConflictClause::ResolutionType::ABORT);
+	ConflictClause conflict_clause = ConflictClause(ConflictClause::ResolutionType::RT_ABORT);
 	Expression expression;
 	std::string collate_name;
 
@@ -596,8 +596,8 @@ public:
 	enum class Type { PRIMARY, UNIQUE, CHECK, FOREIGN };
 
 	// Factory constructors
-	static TableConstraint make_primary( IndexedColumn column, ConflictClause::ResolutionType conflict_clause = ConflictClause::ResolutionType::ABORT, std::string name = "" );
-	static TableConstraint make_unique( IndexedColumn column, ConflictClause::ResolutionType conflict_clause = ConflictClause::ResolutionType::ABORT, std::string name = "" );
+	static TableConstraint make_primary( IndexedColumn column, ConflictClause::ResolutionType conflict_clause = ConflictClause::ResolutionType::RT_ABORT, std::string name = "" );
+	static TableConstraint make_unique( IndexedColumn column, ConflictClause::ResolutionType conflict_clause = ConflictClause::ResolutionType::RT_ABORT, std::string name = "" );
 	static TableConstraint make_check( Expression expression, std::string name = "" );
 	static TableConstraint make_foreign_key( std::string column, std::string name = "" );
 
@@ -702,22 +702,28 @@ protected:
  */
 class CreateTriggerStatement : public SQLiteStatement
 {
-public:
-	enum class eTriggerSignals { DELETE, INSERT, UPDATE };
-
+private:
 	enum class eWhenTypes { BEFORE, AFTER, INSTEAD_OF };
 
-	CreateTriggerStatement( std::string trigger_name, eTriggerSignals signal, std::string table_name, std::string schema_name = "" );
+public:
+	static CreateTriggerStatement DeleteTrigger( std::string trigger_name, std::string table_name, std::string schema_name = "");
+	static CreateTriggerStatement InsertTrigger( std::string trigger_name, std::string table_name, std::string schema_name = "");
+	static CreateTriggerStatement UpdateTrigger( std::string trigger_name, std::string table_name, std::string schema_name = "");
 
 	CreateTriggerStatement& setTempory(int tempory) { m_is_temp_db = tempory; return *this; };
 	CreateTriggerStatement& setOverwrite(int overwrite) { m_is_overwrite = overwrite; return *this; };
 
-	CreateTriggerStatement& setWhen(eWhenTypes type) { m_when = type; return *this; };
+	CreateTriggerStatement& triggerBefore() { m_when = eWhenTypes::BEFORE; return *this; };
+	CreateTriggerStatement& triggerAfter() { m_when = eWhenTypes::AFTER; return *this; };
+	CreateTriggerStatement& triggerInstead() { m_when = eWhenTypes::INSTEAD_OF; return *this; };
+
 	CreateTriggerStatement& addUpdateColumn(std::string column_name) { m_column_names.emplace_back( std::move( column_name ) ); return *this; };
 	CreateTriggerStatement& addStatement( std::unique_ptr<SQLiteStatement> stmt) { m_statements.emplace_back( std::move(stmt) ); return *this; }
 	CreateTriggerStatement& setCondition(Expression expression) { if( !expression.is_equal( EXPR_TRUE ) ) m_condition = expression; return *this; }
 
 protected:
+	enum class eTriggerSignals { TS_DELETE, TS_INSERT, TS_UPDATE };
+
 	std::string m_trigger_name;
 	std::string m_schema_name;
 	bool m_is_temp_db = false;
@@ -736,10 +742,12 @@ protected:
 	};
 
 	std::unordered_map<eTriggerSignals,std::string> signal_strings = {
-		{ eTriggerSignals::DELETE, " delete " },
-		{ eTriggerSignals::INSERT, " insert " },
-		{ eTriggerSignals::UPDATE, " update " }
+		{ eTriggerSignals::TS_DELETE, " delete " },
+		{ eTriggerSignals::TS_INSERT, " insert " },
+		{ eTriggerSignals::TS_UPDATE, " update " }
 	};
+
+	CreateTriggerStatement( std::string trigger_name, eTriggerSignals signal, std::string table_name, std::string schema_name = "" );
 
 	std::string to_sql() const override;
 };

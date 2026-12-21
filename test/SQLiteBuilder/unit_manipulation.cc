@@ -75,7 +75,7 @@ TEST( InsertStatements, can_encode_conflict_resolution_information )
 	stmt.addAssignment( std::make_pair("firstname", Expression("'Joe'")) );
 	stmt.addAssignment( std::make_pair("lastname", Expression("'Blog'")) );
 
-	stmt.setConflictResolution( eConflictResolution::REPLACE );
+	stmt.setConflictResolution( eConflictResolution::CR_REPLACE );
 
 	EXPECT_EQ( stmt.get_sql(), "INSERT OR REPLACE INTO persons ( firstname, lastname ) VALUES ( 'Joe', 'Blog' );" );
 }
@@ -85,7 +85,7 @@ TEST( InsertStatements, can_be_constructed_using_builder_pattern )
 	EXPECT_EQ( InsertStatement( "persons" )
 					.addAssignment( std::make_pair("firstname", Expression("'Joe'") ) )
 					.addAssignment( std::make_pair("lastname", "'Blog'" ) )
-					.setConflictResolution( eConflictResolution::FAIL )
+					.setConflictResolution( eConflictResolution::CR_FAIL )
 					.get_sql(),
 				"INSERT OR FAIL INTO persons ( firstname, lastname ) VALUES ( 'Joe', 'Blog' );" );
 
@@ -193,7 +193,7 @@ TEST( UpdateStatements, can_add_a_conflict_clause )
 	stmt.addAssignment( std::make_pair("firstname", Expression("'Joe'") ) );
 	stmt.addAssignment( std::make_pair("lastname", Expression("'Blog'") ) );
 
-	stmt.setConflictResolution( eConflictResolution::ROLLBACK );
+	stmt.setConflictResolution( eConflictResolution::CR_ROLLBACK );
 
 	EXPECT_EQ( stmt.get_sql(), "UPDATE OR ROLLBACK persons SET firstname = 'Joe', lastname = 'Blog';" );
 }
@@ -203,7 +203,7 @@ TEST( UpdateStatements, can_be_constructed_using_builder_pattern )
 	auto stmt = UpdateStatement( "persons" )
 			.addAssignment( std::make_pair("firstname", Expression("'Joe'") ) )
 			.addAssignment( std::make_pair("lastname", "'Blog'" ) )
-			.setConflictResolution( eConflictResolution::IGNORE )
+			.setConflictResolution( eConflictResolution::CR_IGNORE )
 			.setIndex( "index_1" )
 			.setCondition( Expression("lastname == 'noone'") );
 

@@ -52,7 +52,7 @@ namespace {
 /* class InsertStatement */
 
 InsertStatement::InsertStatement( std::string table_name, std::string schema_name )
-	: SQLiteStatement(), m_table_name( table_name ), m_schema_name(schema_name), m_select_stmt( std::nullopt ), m_resolution(ABORT)
+	: SQLiteStatement(), m_table_name( table_name ), m_schema_name(schema_name), m_select_stmt( std::nullopt ), m_resolution(CR_ABORT)
 {
 	if( m_table_name.empty() )
         throw StatementError( "insert statement invalid without table name" );
@@ -107,7 +107,7 @@ std::string InsertStatement::to_sql() const
 /* class UpdateStatement */
 
 UpdateStatement::UpdateStatement( std::string table_name, std::string schema_name )
-	: SQLiteStatement(), m_table_name( table_name ), m_schema_name(schema_name), m_resolution(ABORT)
+	: SQLiteStatement(), m_table_name( table_name ), m_schema_name(schema_name), m_resolution(CR_ABORT)
 {
 	if( m_table_name.empty() )
         throw StatementError( "update statement invalid without table name" );

@@ -80,5 +80,5 @@ TEST( ColumnDefs, can_create_a_simple_column )
 {
 	ColumnDef simple_column( "simple", SQLiteTypes::StorageTypes::INTEGER );
 
-	EXPECT_EQ( std::string("simple integer"), simple_column.get_sql() );
+	EXPECT_EQ( std::string("\"simple\" integer"), simple_column.get_sql() );
 }
