@@ -78,7 +78,7 @@ TEST( TransactionStatements, with_a_reset_savepoint_will_throw )
 
 TEST( ColumnDefs, can_create_a_simple_column )
 {
-	ColumnDef simple_column( "simple", SQLiteTypes::StorageTypes::INTEGER );
+	ColumnDef simple_column = ColumnDef::make_integer( "simple" );
 
-	EXPECT_EQ( std::string("\"simple\" integer"), simple_column.get_sql() );
+	EXPECT_EQ( std::string("\"simple\" INTEGER"), simple_column.get_sql() );
 }

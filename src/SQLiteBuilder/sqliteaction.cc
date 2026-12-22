@@ -52,7 +52,7 @@ namespace {
 /* class InsertStatement */
 
 InsertStatement::InsertStatement( std::string table_name, std::string schema_name )
-	: SQLiteStatement(), m_table_name( table_name ), m_schema_name(schema_name), m_select_stmt( std::nullopt ), m_resolution(CR_ABORT)
+	: SQLiteStatement(), m_table_name( table_name ), m_schema_name(schema_name), m_select_stmt( std::nullopt ), m_resolution(eConflictResolution::CR_ABORT)
 {
 	if( m_table_name.empty() )
         throw StatementError( "insert statement invalid without table name" );
@@ -70,9 +70,14 @@ std::string InsertStatement::to_sql() const
 {
 	std::string ret;
 
-	auto fold = [](std::string collector, std::string item ) { return std::move(collector) + ", " + item; };
+	// auto fold = [](std::string collector, std::string item ) { return std::move(collector) + ", " + item; };
 
-	ret = "INSERT " + ConflictStrings[m_resolution] + "INTO ";
+	ret = "INSERT ";
+
+	if( m_resolution != eConflictResolution::CR_ABORT )
+		ret += "OR " + ::to_sql(m_resolution) + " ";
+
+	ret += "INTO ";
 
 	if( !m_schema_name.empty() )
 		ret += m_schema_name + ".";
@@ -107,7 +112,7 @@ std::string InsertStatement::to_sql() const
 /* class UpdateStatement */
 
 UpdateStatement::UpdateStatement( std::string table_name, std::string schema_name )
-	: SQLiteStatement(), m_table_name( table_name ), m_schema_name(schema_name), m_resolution(CR_ABORT)
+	: SQLiteStatement(), m_table_name( table_name ), m_schema_name(schema_name), m_resolution(eConflictResolution::CR_ABORT)
 {
 	if( m_table_name.empty() )
         throw StatementError( "update statement invalid without table name" );
@@ -126,7 +131,10 @@ std::string UpdateStatement::to_sql() const
 	if( m_assignments.empty() )
 		throw StatementError( "update statement invalid assignements" );
 
-	std::string ret = "UPDATE " + ConflictStrings[m_resolution];
+	std::string ret = "UPDATE ";
+
+	if( m_resolution != eConflictResolution::CR_ABORT )
+		ret += "OR " + ::to_sql(m_resolution) + " ";
 
 	if( !m_schema_name.empty() )
 		ret += m_schema_name + ".";

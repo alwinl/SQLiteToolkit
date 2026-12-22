@@ -27,10 +27,9 @@ The base class SQLiteStatement is defined in sqliteacces.h
 
 Defines the following classes:
     Utility Class:	(implemented in sqilteexpression.cc)
+		eStorageTypes
+		eConflictResolution
 		StatementError
-		SQLiteTypes		this and ConflictClause need to be simple functions
-		ConflictClause
-		eConflictResolution	(needs to go)
         Expression		A helper class used by statement classes
 
     CRUD Classes:	(implemented in sqlitequery.cc)
@@ -72,75 +71,47 @@ Defines the following classes:
 
 #include "sqliteaccess.h"
 
+enum class eStorageTypes { NONE, INTEGER, TEXT, BLOB, REAL, NUMERIC };
+
+inline std::string to_sql( const eStorageTypes type )
+{
+	static std::unordered_map<eStorageTypes, std::string> sql {
+		{ eStorageTypes::NONE, "" },
+		{ eStorageTypes::INTEGER, "INTEGER" },
+		{ eStorageTypes::TEXT, "TEXT" },
+		{ eStorageTypes::BLOB, "BLOB" },
+		{ eStorageTypes::REAL, "REAL" },
+		{ eStorageTypes::NUMERIC, "NUMERIC" }
+	};
+
+	return sql.at( type );
+}
+
+enum class eConflictResolution { CR_ABORT, CR_ROLLBACK, CR_FAIL, CR_IGNORE, CR_REPLACE };
+
+inline std::string to_sql( const eConflictResolution type )
+{
+	std::unordered_map<eConflictResolution, std::string> sql {
+		{ eConflictResolution::CR_ABORT, "" },
+		{ eConflictResolution::CR_ROLLBACK, "ROLLBACK" },
+		{ eConflictResolution::CR_FAIL, "FAIL" },
+		{ eConflictResolution::CR_IGNORE, "IGNORE" },
+		{ eConflictResolution::CR_REPLACE, "REPLACE" }
+	};
+
+	return sql.at( type );
+};
+
 /**
  * Exception class for toolkit. Can become a base class for an
  * exception tree.
  */
-class StatementError
+class StatementError : public std::runtime_error
 {
 public:
-	StatementError( std::string msg ) : _msg( msg ) {};
-	virtual ~StatementError() {};
-
-	std::string details() { return std::string("*** Error occurred: ") + _msg; };
-
-protected:
-	std::string	_msg;
+	StatementError( const std::string& msg_init )
+		: std::runtime_error( std::format( "*** SQLiteBuilder error: {}", msg_init ) ) {};
 };
-
-class SQLiteTypes
-{
-public:
-	enum class StorageTypes { NONE, INTEGER, TEXT, BLOB, REAL, NUMERIC };
-
-	SQLiteTypes( StorageTypes type ) : storage_type( type ) {}
-
-	std::string get_sql() const { return sql.at( storage_type ); }
-
-private:
-	StorageTypes storage_type;
-
-	std::unordered_map<StorageTypes, std::string> sql {
-		{ StorageTypes::NONE, "" },
-		{ StorageTypes::INTEGER, "integer" },
-		{ StorageTypes::TEXT, "text" },
-		{ StorageTypes::BLOB, "blob" },
-		{ StorageTypes::REAL, "real" },
-		{ StorageTypes::NUMERIC, "numeric" }
-	};
-};
-
-class ConflictClause
-{
-public:
-	enum class ResolutionType { RT_NONE, RT_ROLLBACK, RT_ABORT, RT_FAIL, RT_IGNORE, RT_REPLACE };
-
-	ConflictClause( ResolutionType type ) : res_type( type ) {}
-
-	std::string get_sql() const { return sql.at( res_type ); }
-
-private:
-	ResolutionType res_type;
-
-	std::unordered_map<ResolutionType, std::string> sql {
-		{ ResolutionType::RT_NONE, "" },
-		{ ResolutionType::RT_ROLLBACK, " on conflict rollback" },
-		{ ResolutionType::RT_ABORT, "" },
-		{ ResolutionType::RT_FAIL, " on conflict fail" },
-		{ ResolutionType::RT_IGNORE, " on conflict ignore" },
-		{ ResolutionType::RT_REPLACE, " on conflict replace" }
-	};
-};
-
-enum  eConflictResolution
-{
-	CR_ABORT,
-	CR_ROLLBACK,
-	CR_REPLACE,
-	CR_FAIL,
-	CR_IGNORE
-};
-
 
 /**
  *	Class to contain and manipulate expressions
@@ -150,7 +121,7 @@ enum  eConflictResolution
 class Expression
 {
 public:
-	Expression(                            ) : m_value( "true" ) {}
+	Expression(                            ) : m_value( "TRUE" ) {}
 	Expression( const Expression& rhs      ) : m_value( rhs.m_value ) {}
 	Expression( double double_literal      ) : m_value( std::to_string( double_literal ) ) {}
 	Expression( int int_literal            ) : m_value( std::to_string( int_literal ) ) {}
@@ -221,7 +192,7 @@ extern Expression EXPR_TIMESTAMP;
 // class SingleJoinSource
 // {
 // public:
-// 	typedef enum { INNER_JOIN, CROSS_JOIN, LEFT_JOIN, OUTER_JOIN, LEFT_OUTER_JOIN, } eJoinOperation;
+//	enum class { INNER_JOIN, CROSS_JOIN, LEFT_JOIN, OUTER_JOIN, LEFT_OUTER_JOIN, } eJoinOperation;
 // 	static std::vector<std::string> JoinOpStrings;
 
 // 	SingleJoinSource( SingleSource& aSource, eJoinOperation operation = CROSS_JOIN );
@@ -300,10 +271,11 @@ private:
 	std::string m_table_name;
 };
 
-class FromSource
+
+class TableSource
 {
 public:
-	FromSource( std::string table_name, std::string schema_name = "", std::string alias = "", std::string index = "" )
+	TableSource( std::string table_name, std::string schema_name = "", std::string alias = "", std::string index = "" )
 		: m_table_name(table_name), m_schema_name(schema_name), m_alias( alias ), m_index_name( index )
 	{
 		if( m_table_name.empty() )
@@ -318,8 +290,8 @@ public:
 			throw StatementError( "Attached databases are currently not supported" );
 	};
 
-	FromSource& setAlias( std::string alias ) { m_alias = alias; return *this; };
-	FromSource& setIndexName( std::string index ) { m_index_name = index; return *this; };
+	TableSource& setAlias( std::string alias ) { m_alias = alias; return *this; };
+	TableSource& setIndexName( std::string index ) { m_index_name = index; return *this; };
 
 	std::string get_sql() const
 	{
@@ -345,6 +317,80 @@ private:
 	std::string m_index_name;
 };
 
+class JoinSource
+{
+public:
+	/**
+	 * By default a Cartesian product of the left and right tables is produced. From the MySQL documentation:
+	 * "If the left-hand dataset consists of N-left rows of M-left columns, and the right-hand dataset of N-right rows of M-right columns,
+	 * then the cartesian product is a dataset of N-left × N-right rows, each containing M-left + M-right columns"
+	 *
+	 * The join type comes into play when a USING clause is added to the join.
+	 * By default a USING clause filters rows based on a equality test of the listed columns in the left and right tables.
+	 * The join type specifies what needs to be done if that comparison involves a NULL value.
+	 *
+	 * JT_INNER : A NULL in any column is classed as not equal, so the row is filtered out.
+	 * JT_LEFT  : A NULL in a column in the right hand table is classed as equal, the row remain.
+	 * JT_RIGHT : A NULL in a column in the left hand table is classed as equal, the row remains.
+	 * JT_FULL  : A NULL in any column is classed as equal, so the row remains.
+	 */
+	enum class eJoinTypes { JT_INNER, JT_LEFT, JT_RIGHT, JT_FULL };
+
+	JoinSource( const TableSource& table_source, eJoinTypes type, const std::string& column_name )
+		: source( table_source ), join_type(type)
+	{ column_names.emplace_back( column_name ); }
+
+	JoinSource( const TableSource& table_source, const Expression& expr = EXPR_TRUE )
+		:  source( table_source ), expr(expr)
+	{}
+
+	JoinSource& add_column( const std::string& column_name ) { if( !column_names.empty() ) column_names.emplace_back( column_name ); return *this; }
+
+	std::string get_sql()
+	{
+		if( expr.is_equal( EXPR_TRUE ) )
+			return ", " + source.get_sql();
+
+		std::string ret;
+
+		if( column_names.empty() )
+			ret = "INNER";
+		else
+			ret = to_sql( join_type );
+
+		ret += " JOIN " + source.get_sql();
+
+		if( column_names.empty() )
+			ret += " ON " + expr.to_sql();
+		else {
+			ret = " USING ( ";
+			ret += std::accumulate( std::next(column_names.begin()), column_names.end(), column_names[0],
+				[]( std::string collector, const std::string& name ){ return std::move(collector) + ", " + name; });
+			ret +=  " )";
+		}
+
+		return ret;
+	};
+
+private:
+	TableSource source;
+	Expression expr;
+	std::vector<std::string> column_names;
+	eJoinTypes join_type;
+
+	std::string to_sql( const eJoinTypes type )
+	{
+		std::unordered_map<eJoinTypes, std::string> sql {
+			{ eJoinTypes::JT_INNER, "INNER" },
+			{ eJoinTypes::JT_LEFT, "LEFT" },
+			{ eJoinTypes::JT_RIGHT, "RIGHT" },
+			{ eJoinTypes::JT_FULL, "FULL" },
+		};
+
+		return sql.at( type );
+	};
+};
+
 /**
  * Builds a fetch statement
  */
@@ -354,13 +400,13 @@ public:
 	SelectStatement( std::string table_name, std::string schema_name = "", std::string alias = "", std::string index = "" )
 		:SQLiteStatement()
 	{
-		from_sources.emplace_back( FromSource(table_name, schema_name, alias, index ) );
+		from_sources.emplace_back( TableSource(table_name, schema_name, alias, index ) );
 	}
 
 	SelectStatement& add_column( const ResultColumn& column ) { result_columns.push_back( column ); return *this; }
 	// SelectStatement& add_join( const FromSource& column ) { result_columns.push_back( column ); return *this; }
 
-	// typedef enum { UNION, UNIONALL, INTERSECT, EXCEPT } eCombineOperation;
+	// enum class { UNION, UNIONALL, INTERSECT, EXCEPT } eCombineOperation;
 	// static std::vector<std::string> CombineOpStrings;
 
 	// SelectStatement( SelectCore theCore );
@@ -378,7 +424,7 @@ protected:
 
 	std::vector<ResultColumn> result_columns;
 	bool unique_only = false;
-	std::vector<FromSource> from_sources;
+	std::vector<TableSource> from_sources;
 
 
 	std::string to_sql() const override
@@ -397,7 +443,7 @@ protected:
 		ret += " FROM ";
 
 		ret += std::accumulate( std::next( from_sources.begin()), from_sources.end(), from_sources[0].get_sql(),
-				[]( std::string collector, const FromSource& source )
+				[]( std::string collector, const TableSource& source )
 				{
 					return std::move( collector ) /*+ join_op*/ + source.get_sql() /*+ join_constraint*/;
 				});
@@ -538,8 +584,6 @@ private:
 class ColumnConstraint
 {
 public:
-	enum class ConstraintTypes { PRIMARY, NOTNULL, UNIQUE, CHECK, DEFAULT, COLLATE, FOREIGN, GENERATED };
-
 	static ColumnConstraint make_primary( std::string name = "");
 	static ColumnConstraint make_notnull( std::string name = "");
 	static ColumnConstraint make_unique( std::string name = "");
@@ -552,17 +596,19 @@ public:
 	ColumnConstraint& setDescending( bool on ) { is_descending = on; return *this; }
 	ColumnConstraint& setAutoInc( bool on ) { is_autoinc = on; return *this; }
 	ColumnConstraint& setStored( bool on ) { is_stored = on; return *this; }
-	ColumnConstraint& setResolutionType( ConflictClause::ResolutionType type ) { conflict_clause = ConflictClause(type); return *this; }
+	ColumnConstraint& setResolutionType( eConflictResolution type ) { conflict_clause = type; return *this; }
 
 	std::string get_sql() const;
 
 private:
+	enum class ConstraintTypes { PRIMARY, NOTNULL, UNIQUE, CHECK, DEFAULT, COLLATE, FOREIGN, GENERATED };
+
 	std::string name;
 	ConstraintTypes type;
 	bool is_descending = false;
 	bool is_autoinc = false;
 	bool is_stored = false;
-	ConflictClause conflict_clause = ConflictClause(ConflictClause::ResolutionType::RT_ABORT);
+	eConflictResolution conflict_clause = eConflictResolution::CR_ABORT;
 	Expression expression;
 	std::string collate_name;
 
@@ -575,15 +621,21 @@ private:
 class ColumnDef
 {
 public:
-	ColumnDef( std::string name, SQLiteTypes type = SQLiteTypes::StorageTypes::NONE );
+	static ColumnDef make_integer( std::string name );
+	static ColumnDef make_text( std::string name );
+	static ColumnDef make_blob( std::string name );
+	static ColumnDef make_real( std::string name );
+	static ColumnDef make_numeric( std::string name );
 
 	ColumnDef& add_constraint( const ColumnConstraint& constraint ) { m_constraints.emplace_back( std::move( constraint ) ); return *this; }
 
 	std::string get_sql() const;
 
-protected:
+private:
+	ColumnDef( std::string name, eStorageTypes type = eStorageTypes::NONE );
+
 	std::string	m_name;
-	SQLiteTypes m_type = SQLiteTypes::StorageTypes::NONE;
+	eStorageTypes m_type = eStorageTypes::NONE;
 	std::vector<ColumnConstraint> m_constraints;
 };
 
@@ -593,11 +645,8 @@ protected:
 class TableConstraint
 {
 public:
-	enum class Type { PRIMARY, UNIQUE, CHECK, FOREIGN };
-
-	// Factory constructors
-	static TableConstraint make_primary( IndexedColumn column, ConflictClause::ResolutionType conflict_clause = ConflictClause::ResolutionType::RT_ABORT, std::string name = "" );
-	static TableConstraint make_unique( IndexedColumn column, ConflictClause::ResolutionType conflict_clause = ConflictClause::ResolutionType::RT_ABORT, std::string name = "" );
+	static TableConstraint make_primary( IndexedColumn column, eConflictResolution conflict_clause = eConflictResolution::CR_ABORT, std::string name = "" );
+	static TableConstraint make_unique( IndexedColumn column, eConflictResolution conflict_clause = eConflictResolution::CR_ABORT, std::string name = "" );
 	static TableConstraint make_check( Expression expression, std::string name = "" );
 	static TableConstraint make_foreign_key( std::string column, std::string name = "" );
 
@@ -608,15 +657,17 @@ public:
 	std::string get_sql() const;
 
 private:
+	enum class Type { PRIMARY, UNIQUE, CHECK, FOREIGN };
+
 	std::string name;
 	Type type;
 	Expression expression;
 	std::vector<std::string> column_names;
 	std::vector<IndexedColumn> m_indexed_columns;
-	ConflictClause conflict_clause;
+	eConflictResolution conflict_clause;
 	bool is_auto_increment = false;
 
-	TableConstraint( std::string name, TableConstraint::Type type, ConflictClause::ResolutionType resolution_type )
+	TableConstraint( std::string name, TableConstraint::Type type, eConflictResolution resolution_type = eConflictResolution::CR_ABORT )
 		: name(name), type( type ), conflict_clause( resolution_type) { }
 };
 
@@ -706,9 +757,9 @@ private:
 	enum class eWhenTypes { BEFORE, AFTER, INSTEAD_OF };
 
 public:
-	static CreateTriggerStatement DeleteTrigger( std::string trigger_name, std::string table_name, std::string schema_name = "");
-	static CreateTriggerStatement InsertTrigger( std::string trigger_name, std::string table_name, std::string schema_name = "");
-	static CreateTriggerStatement UpdateTrigger( std::string trigger_name, std::string table_name, std::string schema_name = "");
+	static CreateTriggerStatement make_delete( std::string trigger_name, std::string table_name, std::string schema_name = "");
+	static CreateTriggerStatement make_insert( std::string trigger_name, std::string table_name, std::string schema_name = "");
+	static CreateTriggerStatement make_update( std::string trigger_name, std::string table_name, std::string schema_name = "");
 
 	CreateTriggerStatement& setTempory(int tempory) { m_is_temp_db = tempory; return *this; };
 	CreateTriggerStatement& setOverwrite(int overwrite) { m_is_overwrite = overwrite; return *this; };

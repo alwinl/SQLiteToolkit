@@ -91,7 +91,7 @@ TEST( InsertStatements, can_be_constructed_using_builder_pattern )
 
 	// EXPECT_EQ( InsertStatement( "persons" )
 	// 				.setSelectStatement( SelectCore( SingleSource( "other" ) ) )
-	// 				.setConflictResolution( eConflictResolution::FAIL )
+	// 				.setConflictResolution( eConflictResolution::CR_FAIL )
 	// 				.get_sql(),
 	// 			"INSERT OR FAIL INTO persons SELECT * FROM other;" );
 }

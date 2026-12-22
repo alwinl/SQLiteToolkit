@@ -117,44 +117,49 @@ std::string ColumnConstraint::get_sql() const
 	std::string ret;
 
 	if( ! name.empty() )
-		ret += "constraint " + name;
+		ret += "CONSTRAINT " + name;
 
 	switch( type ) {
 	case ConstraintTypes::PRIMARY:
-		ret += "primary key";
-		if( is_descending ) ret += " desc";
-		ret += conflict_clause.get_sql();
-		if( is_autoinc ) ret += " autoincrement";
+		ret += "PRIMARY KEY";
+		if( is_descending ) ret += " DESC";
+		if( conflict_clause != eConflictResolution::CR_ABORT )
+			ret += " ON CONFLICT " + to_sql(conflict_clause);
+		if( is_autoinc ) ret += " AUTOINCREMENT";
 		break;
 
 	case ConstraintTypes::NOTNULL:
-		ret += " not null " + conflict_clause.get_sql();
+		ret += " NOT NULL";
+		if( conflict_clause != eConflictResolution::CR_ABORT )
+			ret += " ON CONFLICT " + to_sql(conflict_clause);
 		break;
 
 	case ConstraintTypes::UNIQUE:
-		ret += " unique " + conflict_clause.get_sql();
+		ret += " UNIQUE";
+		if( conflict_clause != eConflictResolution::CR_ABORT )
+			ret += " ON CONFLICT " + to_sql(conflict_clause);
 		break;
 
 	case ConstraintTypes::CHECK:
-		ret += " check( " + expression.to_sql() + " )";
+		ret += " CHECK( " + expression.to_sql() + " )";
 		break;
 
 	case ConstraintTypes::DEFAULT:
-		ret += " default( " + expression.to_sql() + " )";
+		ret += " DEFAULT( " + expression.to_sql() + " )";
 		break;
 
 	case ConstraintTypes::COLLATE:
-		ret += " collate " + collate_name;
+		ret += " COLLATE " + collate_name;
 		break;
 
 	case ConstraintTypes::FOREIGN:
-		// ret += " primary key ";
+		// ret += " FOREIGN KEY ";
 		break;
 
 	case ConstraintTypes::GENERATED:
-		ret += " as ( " +  expression.to_sql() + " )";
+		ret += " AS ( " +  expression.to_sql() + " )";
 		if( is_stored )
-			ret += "stored";
+			ret += "STORED";
 		break;
 	};
 
@@ -164,16 +169,20 @@ std::string ColumnConstraint::get_sql() const
 /**
  * https://sqlite.org/syntax/column-def.html
  */
-ColumnDef::ColumnDef( std::string name, SQLiteTypes type ) : m_name( name ), m_type(type)
-{
-}
+ColumnDef ColumnDef::make_integer( std::string name ) { return ColumnDef( name, eStorageTypes::INTEGER ); }
+ColumnDef ColumnDef::make_text( std::string name ) { return ColumnDef( name, eStorageTypes::TEXT ); }
+ColumnDef ColumnDef::make_blob( std::string name ) { return ColumnDef( name, eStorageTypes::BLOB ); }
+ColumnDef ColumnDef::make_real( std::string name ) { return ColumnDef( name, eStorageTypes::REAL ); }
+ColumnDef ColumnDef::make_numeric( std::string name ) { return ColumnDef( name, eStorageTypes::NUMERIC ); }
+
+ColumnDef::ColumnDef( std::string name, eStorageTypes type ) : m_name( name ), m_type(type) { }
 
 std::string ColumnDef::get_sql() const
 {
 	if( m_name.empty() )
 		throw StatementError( "error invalid column" );
 
-	std::string sql = "\"" + m_name + "\" " + m_type.get_sql();
+	std::string sql = "\"" + m_name + "\" " + to_sql( m_type );
 
 	if( ! m_constraints.empty() )
 		sql += std::accumulate( std::next( m_constraints.begin() ), m_constraints.end(), m_constraints[0].get_sql(),
@@ -188,14 +197,14 @@ std::string ColumnDef::get_sql() const
  * https://sqlite.org/syntax/table-constraint.html
  */
 // Factory constructors
-TableConstraint TableConstraint::make_primary( IndexedColumn column, ConflictClause::ResolutionType conflict_clause, std::string name )
+TableConstraint TableConstraint::make_primary( IndexedColumn column, eConflictResolution conflict_clause, std::string name )
 {
 	TableConstraint constraint( name, Type::PRIMARY, conflict_clause );
 	constraint.m_indexed_columns.push_back( column );
 	return constraint;
 }
 
-TableConstraint TableConstraint::make_unique( IndexedColumn column, ConflictClause::ResolutionType conflict_clause, std::string name )
+TableConstraint TableConstraint::make_unique( IndexedColumn column, eConflictResolution conflict_clause, std::string name )
 {
 	TableConstraint constraint( name, Type::UNIQUE, conflict_clause );
 	constraint.m_indexed_columns.push_back( column );
@@ -204,14 +213,14 @@ TableConstraint TableConstraint::make_unique( IndexedColumn column, ConflictClau
 
 TableConstraint TableConstraint::make_check( Expression expression, std::string name )
 {
-	TableConstraint constraint( name, Type::CHECK, ConflictClause::ResolutionType::RT_NONE );
+	TableConstraint constraint( name, Type::CHECK );
 	constraint.expression = expression;
 	return constraint;
 }
 
 TableConstraint TableConstraint::make_foreign_key( std::string column, std::string name )
 {
-	TableConstraint constraint( name, Type::FOREIGN, ConflictClause::ResolutionType::RT_NONE );
+	TableConstraint constraint( name, Type::FOREIGN );
 	constraint.column_names.push_back( column );
 	return constraint;
 }
@@ -221,39 +230,45 @@ std::string TableConstraint::get_sql() const
 	std::string ret;
 
 	if( !name.empty() )
-		ret = "constraint " + name;
+		ret = "CONTSTRAINT " + name;
 
 	if( type == Type::PRIMARY ) {
 
-		ret += "primary key( ";
+		ret += "PRIMARY KEY( ";
 
 		if( is_auto_increment ) {
-			ret += m_indexed_columns[0].get_sql() + " autoincrement";
+			ret += m_indexed_columns[0].get_sql() + " AUTOINCREMENT";
 		} else {
 			ret += std::accumulate( std::next( m_indexed_columns.begin() ), m_indexed_columns.end(), m_indexed_columns[0].get_sql(),
 							[](std::string collector, const IndexedColumn& item ){ return std::move(collector) + ", " + item.get_sql(); }
 					);
 		}
 
-		ret += " )" + conflict_clause.get_sql();
+		ret += " )";
+
+		if( conflict_clause != eConflictResolution::CR_ABORT )
+			ret += " ON CONFLICT " + ::to_sql(conflict_clause);
 
 	} else if( type == Type::UNIQUE ) {
 
-		ret += "unique( "
+		ret += "UNIQUE( "
 			+ 	 std::accumulate( std::next( m_indexed_columns.begin() ), m_indexed_columns.end(), m_indexed_columns[0].get_sql(),
 						[](std::string collector, const IndexedColumn& item ){ return std::move(collector) + ", " + item.get_sql(); }
 				)
-			+ " )" + conflict_clause.get_sql();
+			+ " )";
+
+		if( conflict_clause != eConflictResolution::CR_ABORT )
+			ret += " ON CONFLICT " + ::to_sql(conflict_clause);
 
 	} else if( type == Type::CHECK ) {
 
-		ret += "check( "
+		ret += "CHECK( "
 			+ expression.to_sql()
 			+ " )";
 
 	} else if( type == Type::FOREIGN) {
 
-		ret += "foreign key( "
+		ret += "FOREIGN KEY( "
 			+ 	 std::accumulate( std::next( column_names.begin() ), column_names.end(), column_names[0],
 						[](std::string collector, const std::string& item ){ return std::move(collector) + ", " + item; }
 					)
@@ -286,10 +301,10 @@ std::string CreateTableStatement::to_sql() const
 	if( m_columns.empty() && !m_select_stmt.has_value() )
         throw StatementError( "create table statement invalid without columns or a select statement" );
 
-	std::string ret( "create table " );
+	std::string ret( "CREATE TABLE " );
 
 	if( ! m_is_overwrite )
-		ret += "if not exists ";
+		ret += "IF NOT EXISTS ";
 
 	ret += "\"";
 	if( m_is_temp_db )
@@ -301,7 +316,7 @@ std::string CreateTableStatement::to_sql() const
 	ret += "\"";
 
 	if( m_select_stmt.has_value() )
-		ret += " as " + m_select_stmt->get_sql();	// the get_sql call already adds a ';'
+		ret += " AS " + m_select_stmt->get_sql();	// the get_sql call already adds a ';'
 	else {
 		ret += "( ";
 
@@ -346,22 +361,22 @@ std::string CreateIndexStatement::to_sql() const
 	if( m_indexed_columns.empty() )
         throw StatementError( "create index statement invalid without a column" );
 
-	std::string ret( "create " );
+	std::string ret( "CREATE " );
 
 	if( m_unique )
-		ret += "unique ";
+		ret += "UNIQUE ";
 
 	ret += "index";
 
 	if( ! m_is_overwrite )
-		ret += "if not exists ";
+		ret += "IF NOT EXISTS ";
 
 	if( m_is_temp_db )
 		ret += "temp.";
 	else if( !m_schema_name.empty() )
 		ret += m_schema_name + ".";
 
-	ret += m_index_name + " on " + m_table_name + "( ";
+	ret += m_index_name + " ON " + m_table_name + "( ";
 
 	auto column_collector = [](std::string collector, const IndexedColumn& item ) { return std::move(collector) + ", " + item.get_sql(); };
 
@@ -395,17 +410,17 @@ CreateViewStatement::CreateViewStatement( std::string view_name, const SelectSta
 
 std::string CreateViewStatement::to_sql() const
 {
-	std::string ret( "create view " );
+	std::string ret( "CREATE VIEW " );
 
 	if( ! m_is_overwrite )
-		ret += "if not exists ";
+		ret += "IF NOT EXISTS ";
 
 	if( m_is_temp_db )
 		ret += "temp.";
 	else if( !m_schema_name.empty() )
 		ret += m_schema_name + ".";
 
-	return 	ret + m_view_name + " as " + m_select_stmt.get_sql() + ';';
+	return 	ret + m_view_name + " AS " + m_select_stmt.get_sql() + ';';
 }
 
 /**
@@ -426,17 +441,17 @@ CreateTriggerStatement::CreateTriggerStatement( std::string trigger_name, eTrigg
 		throw StatementError( "Attached databases are currently not supported" );
 }
 
-CreateTriggerStatement CreateTriggerStatement::DeleteTrigger( std::string trigger_name, std::string table_name, std::string schema_name )
+CreateTriggerStatement CreateTriggerStatement::make_delete( std::string trigger_name, std::string table_name, std::string schema_name )
 {
 	return CreateTriggerStatement( trigger_name, eTriggerSignals::TS_DELETE, table_name, schema_name );
 }
 
-CreateTriggerStatement CreateTriggerStatement::InsertTrigger( std::string trigger_name, std::string table_name, std::string schema_name )
+CreateTriggerStatement CreateTriggerStatement::make_insert( std::string trigger_name, std::string table_name, std::string schema_name )
 {
 	return CreateTriggerStatement( trigger_name, eTriggerSignals::TS_INSERT, table_name, schema_name );
 }
 
-CreateTriggerStatement CreateTriggerStatement::UpdateTrigger( std::string trigger_name, std::string table_name, std::string schema_name )
+CreateTriggerStatement CreateTriggerStatement::make_update( std::string trigger_name, std::string table_name, std::string schema_name )
 {
 	return CreateTriggerStatement( trigger_name, eTriggerSignals::TS_UPDATE, table_name, schema_name );
 }
@@ -447,10 +462,10 @@ std::string CreateTriggerStatement::to_sql() const
 	if( m_statements.empty() )
 		throw StatementError( "Need statements to run on a trigger" );
 
-	std::string ret( "create trigger " );
+	std::string ret( "CREATE TRIGGER " );
 
 	if( ! m_is_overwrite )
-		ret += "if not exists ";
+		ret += "IF NOT EXISTS ";
 
 	if( m_is_temp_db )
 		ret += "temp.";
@@ -462,7 +477,7 @@ std::string CreateTriggerStatement::to_sql() const
 	ret += whentype_strings.at(m_when) + signal_strings.at(m_signal);
 
 	if( m_signal == eTriggerSignals::TS_UPDATE && !m_column_names.empty() ) {
-		ret += " on "
+		ret += " ON "
 			+ std::accumulate( std::next( m_column_names.begin()), m_column_names.end(), m_column_names[0],
 				[](std::string collector, const std::string& item) { return std::move( collector) + ", " + item; }
 				);
@@ -473,11 +488,11 @@ std::string CreateTriggerStatement::to_sql() const
 	if( !m_condition.is_equal( EXPR_TRUE) )
 		ret += m_condition.to_sql();
 
-	ret += " begin "
+	ret += " BEGIN "
 		+  std::accumulate( std::next( m_statements.begin()), m_statements.end(), m_statements[0].get()->get_sql(),
 				[](std::string collector, const std::unique_ptr<SQLiteStatement>& item) { return std::move( collector) + item.get()->get_sql(); }
 			);
-		+ " end ";
+		+ " END ";
 
 	return ret;
 }

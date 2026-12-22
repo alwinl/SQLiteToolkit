@@ -23,7 +23,7 @@
 
 TEST( Expressions, can_be_default_constructed )
 {
-	EXPECT_EQ( std::string("true"), Expression().to_sql() );
+	EXPECT_EQ( std::string("TRUE"), Expression().to_sql() );
 }
 
 TEST( Expressions, can_be_copy_constructed )
@@ -63,8 +63,8 @@ TEST( Expressions, can_be_initialised_with_an_unsigned_short )
 
 TEST( Expressions, predefined_objects_are_encoded_correctly )
 {
-	EXPECT_EQ( std::string("true"), EXPR_TRUE.to_sql() );
-	EXPECT_EQ( std::string("false"), EXPR_FALSE.to_sql() );
+	EXPECT_EQ( std::string("TRUE"), EXPR_TRUE.to_sql() );
+	EXPECT_EQ( std::string("FALSE"), EXPR_FALSE.to_sql() );
 	EXPECT_EQ( std::string("NULL"), EXPR_NULL.to_sql() );
 	EXPECT_EQ( std::string("CURRENT_TIME"), EXPR_TIME.to_sql() );
 	EXPECT_EQ( std::string("CURRENT_DATE"), EXPR_DATE.to_sql() );

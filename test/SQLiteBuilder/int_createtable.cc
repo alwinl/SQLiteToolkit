@@ -29,10 +29,10 @@ TEST( IntCreateTable, can_create_a_table_in_a_database )
 	CreateTableStatement persons = CreateTableStatement( "persons" );
 
 	 persons
-		.addColumn( ColumnDef("firstname", SQLiteTypes::StorageTypes::TEXT) )
-		.addColumn( ColumnDef( "lastname", SQLiteTypes::StorageTypes::TEXT ) )
-		.addColumn( ColumnDef( "age", SQLiteTypes::StorageTypes::INTEGER ) )
-		.addColumn( ColumnDef( "height", SQLiteTypes::StorageTypes::REAL ) )
+		.addColumn( ColumnDef::make_text("firstname") )
+		.addColumn( ColumnDef::make_text( "lastname" ) )
+		.addColumn( ColumnDef::make_integer( "age" ) )
+		.addColumn( ColumnDef::make_real( "height" ) )
 	;
 
 	EXPECT_NO_THROW (
